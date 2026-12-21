@@ -1,0 +1,117 @@
+/* Chapter selector and the number auction */
+.unit-tabs {
+  margin: 0 auto 18px;
+  max-width: 620px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: var(--border);
+  border-radius: 15px;
+  padding: 4px;
+  background: white;
+  box-shadow: var(--shadow-sm);
+}
+.unit-tabs button {
+  background: none;
+  cursor: pointer;
+  border: 0;
+  font-weight: 850;
+  font-size: clamp(13px, 3.6vw, 16px);
+  padding: 10px 0;
+  border-radius: 10px;
+}
+.unit-tabs [aria-pressed=true] { background: var(--ink); color: white; }
+.auction { max-width: 800px; margin: 0 auto; }
+.auction button { touch-action: manipulation; }
+.auction .btn { min-height: 42px; white-space: normal; }
+.auction .btn-primary { background: #ffb442; color: var(--ink); }
+.auction-hero {
+  background: radial-gradient(ellipse at top right,#21686b 0%,transparent 67%), #153745;
+  padding: clamp(20px,5vw,40px);
+  color: white;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+.auction-hero::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  z-index: -1;
+  border: 1px dashed #ebc27785;
+  border-radius: 10px;
+}
+.auction-hero small, .lot-result small { font-weight: 850; letter-spacing: .16em; color: #ffcf75; font-size: 12px; }
+.auction-hero h1 { font-size: clamp(28px,6vw,44px); margin: 8px 0; letter-spacing: .03em; }
+.auction-hero p { margin: 0 0 20px; color: #e5f6f1; font-size: clamp(13px,3vw,16px); line-height: 1.65; }
+.paddle { position: absolute; width: 34%; right: 4%; top: 12%; z-index: -1; }
+.lot-actions, .lot-bank, .lot-build, .lot-categories { display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:center; }
+.auction-hero .lot-actions { justify-content:flex-start; color: var(--ink); }
+.lot-line { display:flex; align-items:center; justify-content:space-between; gap:10px; margin: 12px 0; font-weight: 800; }
+.auction-hero + .lot-line { margin-top: 26px; }
+.lot-line h2 { font-size:20px; margin:0; }
+.lot-line b, .lot-stars { color: #995000; font-variant-numeric: tabular-nums; }
+.win-strip, .lot-note, .lot-tip { font-size:14px; font-weight:650; line-height:1.6; padding:14px; border-radius:14px; background:#ffedc8; margin:15px 0; }
+.lot-list { display:grid; gap:14px; }
+.lot-entry { display:grid; grid-template-columns:auto 1fr auto; gap:14px; align-items:center; text-align:left; padding:16px; cursor:pointer; }
+.lot-entry:active { transform:translateY(3px); box-shadow:none; }
+.lot-entry strong { font-size:17px; }
+.lot-entry small { display:block; margin-top:5px; color:var(--ink-soft); line-height:1.5; }
+.lot-icon { width:52px; height:52px; border-radius:16px; background:var(--accent); color:white; display:grid; place-items:center; font-size:21px; font-weight:900; }
+.lot-stars { font-size:20px; font-weight:800; white-space:nowrap; }
+.lot-book { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,212px),1fr)); gap:14px; }
+.lot-book article { padding:12px; display:flex; flex-direction:column; justify-content:space-between; }
+.lot-word { display:grid; place-items:center; gap:6px; background:none; border:0; width:100%; cursor:pointer; padding:8px 0 16px; }
+.lot-word strong { color:#106767; font-size:28px; font-weight:900; }
+.lot-word span { font-size:17px; font-weight:700; }
+.lot-note p { margin:4px 0 8px; }
+.lot-track { border:2px solid var(--ink); height:12px; border-radius:12px; background:white; overflow:hidden; margin:14px 0 20px; }
+.lot-track i { display:block; height:100%; }
+.lot-match { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,2fr); gap:14px; }
+.lot-match > div { display:grid; gap:10px; grid-template-rows: repeat(6,1fr); }
+.lot-match button { width:100%; min-height:52px; font-size:17px; padding:10px 5px; line-height:1.2; }
+.lot-match .paired:disabled { color:#186336; background:#cdf2da; opacity:1; box-shadow:none; }
+.lot-tip { text-align:center; }
+.lot-question, .lot-result { padding:clamp(16px,4vw,34px); text-align:center; }
+.lot-question small { display:block; font-size:14px; font-weight:700; color:var(--ink-soft); line-height:1.6; }
+.lot-target { margin:16px auto; font-size:clamp(36px,9vw,60px); font-weight:900; color:var(--accent); display:flex; justify-content:center; gap:24px; align-items:center; }
+.lot-options { max-width:450px; margin:20px auto 0; display:grid; gap:12px; }
+.lot-options button { font-size:20px; }
+.lot-options .btn-green:disabled, .lot-options .btn-coral:disabled { opacity:1; }
+.lot-feedback:not(:empty) { padding-top:18px; display:grid; gap:12px; font-size:17px; }
+.lot-bank { margin:18px 0; }
+.lot-build { border:2px dashed #a18764; background:#fff7e6; padding:12px 8px; min-height:74px; border-radius:14px; font-weight:700; font-size:14px; }
+.lot-bank .btn, .lot-build .btn { font-size:16px; }
+.fraction { width:94px; height:94px; }
+.lot-result small { color:#8f4a05; }
+.lot-result .lot-stars { font-size:42px; }
+.lot-result .lot-actions { margin-top:24px; }
+@media(max-width:720px) {
+  .topbar-inner { gap:8px; padding:8px; }
+  .topbar-nav { order:3; width:100%; justify-content:space-around; gap:0; }
+  .brand-text small, .hud-stamps { display:none; }
+  .brand-text strong { font-size:14px; }
+  .brand-badge { width:32px; height:32px; font-size:13px; }
+  .brand-btn,.topbar-right { gap:5px; }
+  .nav-pill { padding:8px 2px; font-size:clamp(11px,3vw,13px); }
+  .hud-chip { padding:5px; font-size:11px; gap:2px; }
+  .series-grid { grid-template-columns:minmax(0,1fr); }
+  .auction-hero .btn { padding:10px 12px; font-size:14px; }
+  .paddle { right:2%; width:34%; top:8%; }
+  .lot-entry { padding:13px 10px; gap:10px; }
+  .lot-entry strong { font-size:16px; }
+  .lot-entry small { font-size:13px; }
+  .lot-categories { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .lot-categories .btn { padding:6px; }
+  .lot-icon { width:42px; height:44px; font-size:18px; border-radius:12px; }
+  .lot-stars { font-size:15px; }
+  .lot-book { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .lot-word strong { font-size:clamp(20px,5.8vw,27px); }
+  .lot-word span { font-size:15px; overflow-wrap:anywhere; }
+  .lot-book article { padding:8px 5px 12px; }
+  .lot-match button { font-size:15px; min-height:50px; }
+}
+@media(max-width:359px) {
+  .hud-xp { display:none; }
+  .lot-book { grid-template-columns:1fr; }
+}

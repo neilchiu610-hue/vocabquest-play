@@ -12,6 +12,7 @@
       accent: 'en-GB',
       sfxEnabled: true,
       voiceEnabled: true,
+      numberStars: {},
       stamps: {}, // countryId -> true
       nationalities: {}, // countryId -> true
       atlasVisited: {}, // countryId -> true
@@ -175,6 +176,15 @@
         save();
         this.checkBadges();
       }
+    },
+
+    recordNumberStage(id, stars) {
+      const best = state.numberStars[id] || 0;
+      if (stars <= best) return;
+      state.numberStars[id] = stars;
+      state.xp += 10 * (stars - best);
+      save();
+      this.checkBadges();
     },
 
     recordStage(stageId, score, stars) {

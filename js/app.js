@@ -6,6 +6,7 @@
   const mainStage = document.getElementById('mainStage');
   let cleanupView = null;
   let currentRoute = 'hub';
+  let inNumbers = location.hash === '#numbers';
 
   // ---------- Toast & Confetti UI Helpers ----------
   VQ.ui = {
@@ -99,10 +100,17 @@
 
     document.querySelectorAll('[data-nav]').forEach((b) => {
       const target = b.dataset.nav;
-      const isStage = ['flagDash', 'wordGrid', 'radioDispatch', 'passportSorter', 'boardingGate'].includes(currentRoute);
+      const isStage = ['numbers', 'flagDash', 'wordGrid', 'radioDispatch', 'passportSorter', 'boardingGate'].includes(currentRoute);
       const active = target === currentRoute || (target === 'hub' && isStage);
       b.classList.toggle('is-active', active);
     });
+  }
+
+  function chapters(active) {
+    return `<nav class="unit-tabs" aria-label="选择章节">
+      <button data-go="hub" aria-pressed="${!active}">01　国家与国籍</button>
+      <button data-go="numbers" aria-pressed="${active}">02　数字拍卖行</button>
+    </nav>`;
   }
 
   // ---------- Hub View ----------
@@ -119,11 +127,12 @@
       unit.stages.find((s) => !st.stages[s.id]?.cleared) || unit.stages[0];
 
     mainStage.innerHTML = `
+      ${chapters(false)}
       <section class="hero">
         <div class="hero-main">
           <div class="hero-stamp-deco">UNIT 01<br/>APPROVED<br/>2026</div>
           <div>
-            <div class="hero-kicker">🧭 DK 英语图鉴游戏系列 · 第 01 章试玩版</div>
+            <div class="hero-kicker">🧭 DK 英语图鉴游戏系列 · 第 01 章</div>
             <h1>环球护照大冒险：<br/><span>国家与国籍</span></h1>
             <p class="hero-desc">
               把《English for Everyone: English Vocabulary Builder》原书 <b>pp. 10–13</b> 变成真正好玩的互动闯关！
@@ -207,13 +216,13 @@
       <section class="card" style="padding:18px;background:#fffdf8;">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
           <strong style="font-size:15.5px;">${gs.icon} ${gs.zh} · ${gs.title}（Unit ${gs.range}）</strong>
-          <span class="pill-tag" style="background:#fff1dc;">当前实验章：Unit 01 已可完整游玩</span>
+          <span class="pill-tag" style="background:#fff1dc;">已开放 Unit 01–02</span>
         </div>
         <div class="series-grid">
           ${gs.units
             .map(
               (u) => `
-              <div class="unit-mini ${u.status === 'live' ? 'is-live' : ''}" ${u.status === 'live' ? 'data-go="atlas" role="button" tabindex="0"' : ''}>
+              <div class="unit-mini ${u.status === 'live' ? 'is-live' : ''}" ${u.status === 'live' ? `data-go="${u.num === '02' ? 'numbers' : 'atlas'}" role="button" tabindex="0"` : ''}>
                 <div class="unit-mini-num">${u.num}</div>
                 <div class="unit-mini-body">
                   <strong>${u.icon} ${u.zh}</strong>
@@ -308,7 +317,7 @@
       </div>
     `;
 
-    mainStage.querySelector('[data-go="hub"]')?.addEventListener('click', () => go('hub'));
+    mainStage.querySelector('[data-go="hub"]')?.addEventListener('click', () => go(inNumbers ? 'numbers' : 'hub'));
     mainStage.querySelectorAll('[data-speak]').forEach((el) => {
       el.addEventListener('click', () => {
         VQ.audio.click();
@@ -333,7 +342,7 @@
       <div class="game-shell" style="max-width:980px;">
         <div class="game-top">
           <div class="game-title-grp">
-            <button class="btn btn-sm" type="button" data-go="hub">← 返回</button>
+            <button class="btn btn-sm" type="button" data-go="${inNumbers ? 'numbers' : 'hub'}">← 返回</button>
             <div>
               <h2>📒 错题复习本</h2>
               <small>闯关中答错的词会自动收进这里，连续答对 2 次即可移出！</small>
@@ -349,7 +358,7 @@
                 <div style="font-size:52px;margin-bottom:8px;">✨</div>
                 <h3 style="margin:0 0 8px;font-size:22px;">错题本空空如也！</h3>
                 <p style="margin:0 0 18px;color:#51606d;font-weight:700;">目前没有需要攻克的错题，快去挑战下一关吧！</p>
-                <button class="btn btn-primary" type="button" data-go="flagDash">去闯关练习 →</button>
+                <button class="btn btn-primary" type="button" data-go="${inNumbers ? 'numbers' : 'flagDash'}">去闯关练习 →</button>
               </div>
             `
             : `
@@ -407,9 +416,14 @@
       cleanupView();
       cleanupView = null;
     }
+    if (route === 'numbers' || route === 'hub') {
+      inNumbers = route === 'numbers';
+      const hash = inNumbers ? '#numbers' : '';
+      if (location.hash !== hash) history.replaceState(null, '', hash || location.href.split('#')[0]);
+    }
     currentRoute = route;
     root.scrollTo({ top: 0, behavior: 'smooth' });
-    const ctx = { go };
+    const ctx = { go, chapters };
 
     if (route === 'hub') renderHub();
     else if (route === 'passport') renderPassport();
@@ -431,7 +445,7 @@
     btn.addEventListener('click', () => {
       VQ.audio.unlock();
       VQ.audio.click();
-      go(btn.dataset.nav);
+      go(inNumbers && btn.dataset.nav === 'hub' ? 'numbers' : btn.dataset.nav);
     });
   });
 
@@ -451,6 +465,7 @@
     else VQ.audio.stopEffects();
   });
 
+  root.addEventListener('hashchange', () => go(location.hash === '#numbers' ? 'numbers' : 'hub'));
   VQ.state.subscribe(syncHUD);
-  go('hub');
+  go(inNumbers ? 'numbers' : 'hub');
 })(window);

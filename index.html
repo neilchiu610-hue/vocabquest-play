@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VocabQuest · 英语图鉴大冒险 — 第 01 章：国家与国籍</title>
+  <title>VocabQuest · 英语图鉴大冒险 · 国家与数字</title>
   <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/numbers.css?v=unit2" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -15,7 +16,7 @@
           <span class="brand-badge">DK</span>
           <span class="brand-text">
             <strong>VocabQuest</strong>
-            <small>英语图鉴大冒险 · 01</small>
+            <small>英语图鉴大冒险</small>
           </span>
         </button>
 
@@ -58,9 +59,10 @@
   </div>
 
   <!-- Scripts loaded in dependency order so index.html works via file:// AND http:// -->
-  <script src="js/engine/series.js"></script>
+  <script src="js/engine/series.js?v=unit2"></script>
   <script src="js/data/unit01.js"></script>
-  <script src="js/engine/state.js"></script>
+  <script src="js/data/unit02.js"></script>
+  <script src="js/engine/state.js?v=unit2"></script>
   <script src="js/engine/audio.js?v=sound2"></script>
   <script src="js/components/flags.js"></script>
   <script src="js/components/worldmap.js"></script>
@@ -70,6 +72,7 @@
   <script src="js/games/radioDispatch.js?v=sound2"></script>
   <script src="js/games/passportSorter.js"></script>
   <script src="js/games/boardingGate.js"></script>
-  <script src="js/app.js?v=sound2"></script>
+  <script src="js/games/numbers.js?v=unit2"></script>
+  <script src="js/app.js?v=unit2"></script>
 </body>
 </html>
