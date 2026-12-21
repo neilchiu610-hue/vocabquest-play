@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#fff9ed">
+  <title>声音对比 · VocabQuest</title>
+  <link rel="stylesheet" href="./lab.css">
+  <script src="./lab.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <span class="brand"><span class="mark" aria-hidden="true">VQ</span>VocabQuest</span>
+    <a href="../?v=sync1#numbers">回到游戏 ↗</a>
+  </header>
+
+  <section class="panel" aria-labelledby="title">
+    <div class="heading">
+      <div><span class="tag">AUDIO LAB　/　试听版</span><h1 id="title">哪种声音更跟手？</h1></div>
+      <svg viewBox="0 0 94 82" aria-hidden="true">
+        <g fill="none" stroke="#fff5d6" stroke-width="6" stroke-linecap="round">
+          <path d="M13 51V38a34 34 0 0 1 68 0v13"/>
+          <path stroke="#ffbb50" d="M32 44v11m10-23v34m10-27v20m10-15v11"/>
+        </g>
+        <g fill="#ffbb50" stroke="#182c39" stroke-width="3"><rect x="3" y="39" width="20" height="33" rx="8"/><rect x="71" y="39" width="20" height="33" rx="8"/></g>
+      </svg>
+    </div>
+    <div class="cue">
+      <div><strong id="word">thirteen</strong><span id="meaning">十三</span></div>
+      <div class="seg accent" role="group" aria-label="口音">
+        <button data-accent="uk" aria-pressed="true">英音</button>
+        <button data-accent="us" aria-pressed="false">美音</button>
+      </div>
+    </div>
+    <div class="seg words" role="group" aria-label="选择示例">
+      <button data-word="thirteen" aria-pressed="true">13</button>
+      <button data-word="thirty" aria-pressed="false">30</button>
+      <button data-word="canada" aria-pressed="false">Canada</button>
+      <button data-word="two-hundred-and-fifty" aria-pressed="false">250</button>
+    </div>
+  </section>
+
+  <div class="seg parts" role="group" aria-label="试听内容">
+    <button data-part="both" aria-pressed="true">答对音＋朗读</button>
+    <button data-part="voice" aria-pressed="false">只听朗读</button>
+    <button data-part="sfx" aria-pressed="false">只听音效</button>
+  </div>
+  <p class="hint">依次点 A、B、C，每种试两次，听第二次是否跟手。</p>
+  <section class="methods" aria-label="点按试听">
+    <button class="method" data-mode="A">
+      <b>A</b><span><strong>手机原声</strong><small>本机合成，不取音频文件</small></span><i></i>
+    </button>
+    <button class="method" data-mode="B">
+      <b>B</b><span><strong>当前游戏 MP3</strong><small>网页播放器，复用原版录音</small></span><i></i>
+    </button>
+    <button class="method" data-mode="C">
+      <b>C</b><span><strong>内存播放</strong><small>缓存同一段 MP3，解码后播放</small></span><i></i>
+    </button>
+  </section>
+
+  <div class="feedback"><p role="status" id="status">选好示例后，点任意一张卡试听。</p><button id="stop" disabled>■ 停止</button></div>
+  <footer>首次试听 B 或 C 需要联网。C 会尝试在本机缓存听过的片段。测试不计分，不影响游戏存档。</footer>
+</main>
+</body>
+</html>
