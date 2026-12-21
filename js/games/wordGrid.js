@@ -210,6 +210,7 @@
 
     function render() {
       const rows = puzzle.grid.length;
+      VQ.audio.prime(puzzle.words.map(w => unit.countriesById[w.id].name), Math.min(found.size+1,5));
       const cols = puzzle.grid[0].length;
       const colors = cellColorMap();
 

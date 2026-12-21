@@ -186,6 +186,7 @@
           onSelect: (id) => selectCountry(id, true)
         });
         const c = unit.countriesById[activeId];
+        VQ.audio.prime([c.name, c.nationality]);
         container.querySelector('#btnSpeakCountry')?.addEventListener('click', () => VQ.audio.speak(c.name, { force: true }));
         container.querySelector('#btnSpeakSlow')?.addEventListener('click', () => VQ.audio.speak(c.name, { force: true, rate: 0.65 }));
         container.querySelector('#btnSpeakNat')?.addEventListener('click', () => {

@@ -49,6 +49,8 @@ html, body {
   -webkit-font-smoothing: antialiased;
 }
 
+button, [role=button] { touch-action: manipulation; }
+
 button, input {
   font-family: inherit;
   color: inherit;

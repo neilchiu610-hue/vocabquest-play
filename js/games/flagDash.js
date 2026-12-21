@@ -73,6 +73,7 @@
       startTime = Date.now();
       timeLeft = 100;
       const bar = container.querySelector('#dashTimerFill');
+      VQ.audio.prime([unit.countriesById[questions[idx].answerId].name], combo + 1);
       if (bar) {
         bar.style.width = '100%';
         bar.classList.remove('is-low');
@@ -157,6 +158,7 @@
     }
 
     function nextQuestion() {
+      VQ.audio.stopSpeak();
       if (hearts <= 0 || idx + 1 >= questions.length) {
         finishGame();
         return;

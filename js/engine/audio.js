@@ -111,10 +111,88 @@
     }
   };
 
+  // Fetch once per unit/accent, not once per tap. The original MP3 paths
+  // still work during startup, offline via file://, and on a failed download.
+  const packs = new Set();
+  const clips = new Map();
+  async function preload(name) {
+    if (packs.has(name) || location.protocol === 'file:' || !URL.createObjectURL) return;
+    packs.add(name);
+    try {
+      const response = await fetch('audio/packs/' + name + '.bin?v=sync1');
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      const header = bytes.indexOf(10);
+      if (header < 1) throw new Error('Missing clip index');
+      const index = JSON.parse(new TextDecoder().decode(bytes.subarray(0, header)));
+      let offset = header + 1;
+      const entries = [];
+      for (const [path, size] of index) {
+        if (!Number.isSafeInteger(size) || size <= 0 || offset + size > bytes.length) {
+          throw new Error('Invalid clip size');
+        }
+        entries.push([path, bytes.subarray(offset, offset + size)]);
+        offset += size;
+      }
+      if (offset !== bytes.length) throw new Error('Invalid pack length');
+      for (const [path, data] of entries) clips.set(path, data);
+      primePlayers();
+    } catch (err) {
+      packs.delete(name);
+      console.warn('Audio preload unavailable:', name, err.message);
+    }
+  }
+
+  function sourceFor(path) {
+    const data = clips.get(path);
+    if (!data) return path;
+    if (typeof data === 'string') return data;
+    // Only materialize requested clips. Object URLs live with the page.
+    const url = URL.createObjectURL(new Blob([data], {type: 'audio/mpeg'}));
+    clips.set(path, url);
+    return url;
+  }
+
+  function recording(text, lang) {
+    const clean = String(text).replace(/\s*\/\s*(?:US|UK|ROI)\b|\s*\((?:UAE|US|UK|ROI)\)/gi, '').trim();
+    const name = clean.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '');
+    const accent = lang === 'en-US' ? 'us' : 'uk';
+    return { path: 'audio/' + accent + '/' + name + '.mp3', clean };
+  }
+
+  // Keep only the current question and likely feedback loaded into media
+  // elements. Loading a new blob at tap time can still stall WebKit.
+  const primed = new Map();
+  let nextWords = [];
+  let nextCombo = 1;
+  function primePlayers() {
+    if (typeof root.Audio !== 'function') return;
+    const lang = VQ.state.get().accent;
+    const paths = new Set(['click','stamp','wrong','pop','correct' + nextCombo]
+      .map(id => 'audio/sfx/' + id + '.mp3'));
+    const words = nextWords.map(word => recording(word, lang).path);
+    for (const path of words) paths.add(path);
+    for (const path of primed.keys()) {
+      if (!paths.has(path)) primed.delete(path);
+    }
+    for (const path of paths) {
+      // On a cold connection, give the current word a head start while
+      // its larger pack is still in flight. Never fetch the full deck twice.
+      const first = path === words[0] && location.protocol !== 'file:';
+      if (primed.has(path) || (!clips.has(path) && !first)) continue;
+      const player = new Audio();
+      player.preload = 'auto';
+      player.src = sourceFor(path);
+      primed.set(path, player);
+    }
+  }
+  preload('sfx');
+
   // Reuse each media element across taps. Start play() in the gesture itself,
   // without waiting for fetch, timers or a speech voice list.
   function channel() {
-    const player = typeof root.Audio === 'function' ? new Audio() : null;
+    const regular = typeof root.Audio === 'function' ? new Audio() : null;
+    let player = regular;
     let generation = 0;
     let timer;
 
@@ -126,18 +204,27 @@
       player.pause();
     }
 
-    function play(path, rate, fallback, opts = {}) {
+    function play(path, rate, fallback, opts = {}, direct = false) {
       stop();
-      if (!player) return fallback();
+      if (!regular) return fallback();
+      player = direct ? regular : primed.get(path) || regular;
       const current = generation;
-      function failed() {
+      function failed(error) {
         if (generation !== current) return;
         stop();
+        if (!direct && player.src.startsWith('blob:') && error?.name !== 'NotAllowedError') {
+          primed.delete(path);
+          clips.delete(path);
+          return play(path, rate, fallback, opts, true);
+        }
         fallback();
       }
       try {
-        if (player.error || player.src !== new URL(path, document.baseURI).href) player.src = path;
-        else player.currentTime = 0;
+        const ready = player !== regular && player.readyState >= 2 && !player.error;
+        const src = ready ? player.src : direct ? path : sourceFor(path);
+        player.dataset.clip = path;
+        if (player.error || player.src !== new URL(src, document.baseURI).href) player.src = src;
+        else if (player.currentTime > 0) player.currentTime = 0;
         player.defaultPlaybackRate = player.playbackRate = rate;
         player.onplaying = () => {
           clearTimeout(timer);
@@ -158,12 +245,19 @@
   const effect = channel();
   const stamp = channel();
   let utterance = null;
+  let finishSpeech = null;
   let lastWarning = 0;
 
   function warn() {
     if (Date.now() - lastWarning < 3000) return;
     lastWarning = Date.now();
     VQ.ui?.toast('播放受阻，请用 Safari 或 Chrome 打开，调高媒体音量后再点播放。');
+  }
+
+  function endSpeech() {
+    const done = finishSpeech;
+    finishSpeech = null;
+    done?.();
   }
 
   function stopSpeak() {
@@ -173,6 +267,7 @@
       utterance = null;
       root.speechSynthesis.cancel();
     }
+    endSpeech();
   }
 
   function readAloud(text, lang, opts) {
@@ -199,6 +294,18 @@
   }
 
   VQ.audio = {
+    prime(words = [], combo = 1) {
+      nextWords = words.filter(Boolean).slice(0, 9);
+      nextCombo = Math.min(7, Math.max(1, combo));
+      primePlayers();
+    },
+
+    prepare(unit) {
+      primePlayers();
+      preload('sfx');
+      preload('u' + unit + (VQ.state.get().accent === 'en-US' ? '-us' : '-uk'));
+    },
+
     unlock() {
       // Request the media playback route on browsers with Audio Session support.
       try {
@@ -214,11 +321,11 @@
       stopSpeak();
       this.unlock();
       const lang = opts.lang || st.accent || 'en-GB';
-      const clean = String(text).replace(/\s*\/\s*(?:US|UK|ROI)\b|\s*\((?:UAE|US|UK|ROI)\)/gi, '').trim();
-      const name = clean.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '');
-      const accent = lang === 'en-US' ? 'us' : 'uk';
+      const { path, clean } = recording(text, lang);
       const rate = (opts.rate || 0.94) / 0.94;
-      speech.play('audio/' + accent + '/' + name + '.mp3', rate, () => readAloud(clean, lang, opts), opts);
+      finishSpeech = opts.onEnd;
+      const events = {onStart: opts.onStart, onEnd: endSpeech};
+      speech.play(path, rate, () => readAloud(clean, lang, events), events);
     },
 
     stopSpeak,

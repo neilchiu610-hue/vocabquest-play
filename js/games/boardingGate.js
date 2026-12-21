@@ -62,6 +62,7 @@
       const q = questions[idx];
       const c = unit.countriesById[q.countryId];
       targetWord = canonicalSpellWord(c);
+      VQ.audio.prime([c.name], 3);
       slots = targetWord.split('').map((ch) => ({ isSpace: ch === ' ', bankId: null, ch: ch === ' ' ? ' ' : '' }));
       bank = buildTileBank(targetWord);
       typed = '';
@@ -155,6 +156,7 @@
     }
 
     function nextQ() {
+      VQ.audio.stopSpeak();
       if (idx + 1 >= questions.length) {
         finished = true;
         const ratio = correctCount / questions.length;

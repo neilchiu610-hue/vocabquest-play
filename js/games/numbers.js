@@ -52,6 +52,7 @@
     const back = lot('home', '← 拍卖行', 'btn-sm');
     const listen = () => lot('play', '▶ 播放', 'btn-sm btn-teal') + lot('slow', '慢速', 'btn-sm');
     function home() {
+      audio.prime();
       audio.stopSpeak();
       const total = stages.reduce((n,s) => n + best(s.id), 0);
       const next = stages.find(s => !best(s.id));
@@ -81,6 +82,7 @@
       audio.stopSpeak();
       const list = byGroup(id);
       if (id === 2) list.unshift(cards[100]);
+      audio.prime(list.map(c => c.words));
       goTop();
       show(`<div class="lot-line">${back}<h2>数字图鉴</h2></div>
         <div class="lot-categories">${groups.map(([name],i) =>
@@ -136,6 +138,7 @@
     }
 
     function match() {
+      audio.prime(deck.map(c => c.words), combo + 1);
       const cell = (c, right) => {
         const item = deck.find(x => x.value === c.value);
         return `<button data-act="${right?'word':'bid'}:${c.value}" class="btn ${item.matched?'paired':chosen===item && !right?'btn-dark':''}"
@@ -171,6 +174,8 @@
       if (stage.id === 0) return match();
       current = deck[pos].card || deck[pos];
       const c = current;
+      const upcoming = deck.slice(pos, pos + 2).map(q => (q.card || q).words);
+      audio.prime(upcoming, combo + 1);
       const listeningRound = stage.id === 2;
       let body;
       if (stage.id <= 2) {

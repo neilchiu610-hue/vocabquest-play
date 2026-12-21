@@ -409,6 +409,11 @@
     });
   }
 
+  function prepareAudio() {
+    if (currentRoute !== 'numbers') VQ.audio.prepare(1);
+    if (currentRoute === 'numbers' || currentRoute === 'review') VQ.audio.prepare(2);
+  }
+
   // ---------- Router ----------
   function go(route) {
     VQ.audio.stopSpeak();
@@ -422,6 +427,8 @@
       if (location.hash !== hash) history.replaceState(null, '', hash || location.href.split('#')[0]);
     }
     currentRoute = route;
+    VQ.audio.prime(route === 'hub' ? ['Canada', 'Australian', 'South Korea'] : []);
+    prepareAudio();
     root.scrollTo({ top: 0, behavior: 'smooth' });
     const ctx = { go, chapters };
 
@@ -453,7 +460,9 @@
     VQ.audio.unlock();
     const cur = VQ.state.get().accent;
     const next = cur === 'en-GB' ? 'en-US' : 'en-GB';
+    VQ.audio.stopSpeak();
     VQ.state.setPref('accent', next);
+    prepareAudio();
     VQ.audio.click();
     VQ.ui.toast(`语音已切换为：${next === 'en-GB' ? '英式英语 UK' : '美式英语 US'}`);
   });

@@ -266,6 +266,12 @@
     }
 
     function render() {
+      const upcoming = phase === 'sort' ? queue.slice(0, 2).map(x => x.text) : pairs.map(c => c.name);
+      if (selectedCountry) {
+        const c = unit.countriesById[selectedCountry];
+        upcoming.unshift(c.name + ', ' + c.nationality);
+      }
+      VQ.audio.prime(upcoming, Math.min(combo + 1, 5));
       container.innerHTML = `
         <div class="game-shell">
           <div class="game-top">

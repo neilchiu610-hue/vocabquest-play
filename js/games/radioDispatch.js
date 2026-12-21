@@ -54,11 +54,15 @@
     function playCurrent(rate) {
       const q = questions[idx];
       if (!q) return;
-      playing = true;
-      updateWaveUI();
+      VQ.audio.prime([q.target, questions[idx+1]?.target], combo + 1);
       VQ.audio.speak(q.target, {
         force: true,
         rate: rate || 0.94,
+        onStart: () => {
+          if (destroyed) return;
+          playing = true;
+          updateWaveUI();
+        },
         onEnd: () => {
           if (destroyed) return;
           playing = false;
@@ -123,6 +127,7 @@
     }
 
     function nextQ() {
+      VQ.audio.stopSpeak();
       if (idx + 1 >= questions.length) {
         finished = true;
         const ratio = correctCount / questions.length;
