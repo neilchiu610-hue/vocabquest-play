@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VocabQuest · 英语图鉴大冒险 — 第 01 章：国家与国籍</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top persistent HUD -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <button class="brand-btn" id="btnHome" type="button" title="返回系列首页">
+          <span class="brand-badge">DK</span>
+          <span class="brand-text">
+            <strong>VocabQuest</strong>
+            <small>英语图鉴大冒险 · 01</small>
+          </span>
+        </button>
+
+        <nav class="topbar-nav" aria-label="主导航">
+          <button class="nav-pill" data-nav="hub" type="button">🗺️ 冒险主页</button>
+          <button class="nav-pill" data-nav="atlas" type="button">📖 世界图鉴</button>
+          <button class="nav-pill" data-nav="passport" type="button">🛂 护照与徽章</button>
+          <button class="nav-pill" data-nav="review" type="button">
+            📒 错题本 <span class="nav-badge hidden" id="reviewCountBadge">0</span>
+          </button>
+        </nav>
+
+        <div class="topbar-right">
+          <div class="hud-chip hud-xp" id="hudLevel" title="等级与经验值">
+            <span class="hud-lv">Lv.1</span>
+            <span class="hud-xp-num">0 XP</span>
+          </div>
+          <div class="hud-chip hud-stamps" id="hudStamps" title="护照已集印章">
+            <span>🎫</span>
+            <strong id="hudStampNum">0/33</strong>
+          </div>
+          <button class="icon-toggle" id="btnAccent" type="button" title="切换英音 / 美音">
+            UK
+          </button>
+          <button class="icon-toggle" id="btnSound" type="button" title="开关音效">
+            🔊
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main dynamic viewport -->
+    <main class="main-stage" id="mainStage" role="main"></main>
+
+    <!-- Toast notifications -->
+    <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+    <!-- Confetti burst layer -->
+    <canvas id="fxCanvas" class="fx-canvas" aria-hidden="true"></canvas>
+  </div>
+
+  <!-- Scripts loaded in dependency order so index.html works via file:// AND http:// -->
+  <script src="js/engine/series.js"></script>
+  <script src="js/data/unit01.js"></script>
+  <script src="js/engine/state.js"></script>
+  <script src="js/engine/audio.js"></script>
+  <script src="js/components/flags.js"></script>
+  <script src="js/components/worldmap.js"></script>
+  <script src="js/games/atlas.js"></script>
+  <script src="js/games/flagDash.js"></script>
+  <script src="js/games/wordGrid.js"></script>
+  <script src="js/games/radioDispatch.js"></script>
+  <script src="js/games/passportSorter.js"></script>
+  <script src="js/games/boardingGate.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
