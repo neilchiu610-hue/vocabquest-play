@@ -137,6 +137,7 @@
             <button class="btn btn-teal btn-lg" type="button" data-go="atlas">
               📖 先逛世界图鉴
             </button>
+            <button class="btn" type="button" id="btnTestAudio">🔊 试听声音</button>
           </div>
         </div>
 
@@ -231,6 +232,11 @@
       </section>
     `;
 
+    mainStage.querySelector('#btnTestAudio').addEventListener('click', () => {
+      VQ.audio.click();
+      VQ.audio.speak('Canada', { force: true });
+      VQ.ui.toast(VQ.state.get().sfxEnabled ? '试听提示音和 Canada（加拿大）' : '试听 Canada（加拿大），顶部可开启音效');
+    });
     mainStage.querySelectorAll('[data-go]').forEach((el) => {
       el.addEventListener('click', () => {
         VQ.audio.click();
@@ -396,6 +402,7 @@
 
   // ---------- Router ----------
   function go(route) {
+    VQ.audio.stopSpeak();
     if (typeof cleanupView === 'function') {
       cleanupView();
       cleanupView = null;
@@ -441,6 +448,7 @@
     const next = !VQ.state.get().sfxEnabled;
     VQ.state.setPref('sfxEnabled', next);
     if (next) VQ.audio.click();
+    else VQ.audio.stopEffects();
   });
 
   VQ.state.subscribe(syncHUD);

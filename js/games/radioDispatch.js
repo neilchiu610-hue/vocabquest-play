@@ -84,9 +84,7 @@
       feedback = null;
       finished = false;
       render();
-      setTimeout(() => {
-        if (!destroyed && !finished) playCurrent(0.94);
-      }, 280);
+      playCurrent(0.94);
     }
 
     function handlePick(choice) {
@@ -142,9 +140,7 @@
       feedback = null;
       VQ.audio.whoosh();
       render();
-      setTimeout(() => {
-        if (!destroyed && !finished) playCurrent(0.94);
-      }, 220);
+      playCurrent(0.94);
     }
 
     function renderResult() {

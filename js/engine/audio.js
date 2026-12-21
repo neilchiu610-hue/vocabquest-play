@@ -1,31 +1,20 @@
 /* =========================================================
-   VocabQuest Engine — Audio (Web Audio SFX + Speech TTS)
+   VocabQuest Engine — Audio (MP3 playback with Web Audio and speech fallbacks)
    ========================================================= */
 (function (root) {
   const VQ = (root.VocabQuest = root.VocabQuest || {});
 
   let ctx = null;
-  let voices = [];
 
   function ensureCtx() {
     if (!ctx) {
       const AC = root.AudioContext || root.webkitAudioContext;
       if (AC) ctx = new AC();
     }
-    if (ctx && ctx.state === 'suspended') {
+    if (ctx && ['suspended', 'interrupted'].includes(ctx.state)) {
       ctx.resume().catch(() => {});
     }
     return ctx;
-  }
-
-  function loadVoices() {
-    if (!('speechSynthesis' in root)) return;
-    voices = root.speechSynthesis.getVoices() || [];
-  }
-
-  if ('speechSynthesis' in root) {
-    loadVoices();
-    root.speechSynthesis.onvoiceschanged = loadVoices;
   }
 
   function tone(freq, duration, type, volume, delay, slideTo) {
@@ -72,24 +61,8 @@
     src.start();
   }
 
-  function pickVoice(lang) {
-    if (!voices.length) loadVoices();
-    const target = (lang || 'en-GB').toLowerCase();
-    const exact = voices.filter((v) => v.lang.toLowerCase().replace('_', '-') === target);
-    const preferred = exact.find((v) =>
-      /samantha|daniel|serena|martha|karen|moira|oliver|google|natural|enhanced/i.test(v.name)
-    );
-    if (preferred) return preferred;
-    if (exact.length) return exact[0];
-    const anyEn = voices.find((v) => v.lang.toLowerCase().startsWith('en'));
-    return anyEn || null;
-  }
-
-  VQ.audio = {
-    unlock() {
-      ensureCtx();
-    },
-
+  // Keep the original synth for browsers that cannot play the effect files.
+  const synth = {
     click() {
       tone(520, 0.06, 'sine', 0.07, 0, 620);
     },
@@ -135,46 +108,139 @@
     whoosh() {
       noiseBurst(0.16, 0.1, 1400);
       tone(280, 0.14, 'sine', 0.04, 0, 560);
-    },
-
-    speak(text, opts) {
-      if (!text) return;
-      const st = VQ.state ? VQ.state.get() : { voiceEnabled: true, accent: 'en-GB' };
-      if (!st.voiceEnabled && !(opts && opts.force)) return;
-      if (!('speechSynthesis' in root)) return;
-
-      try {
-        root.speechSynthesis.cancel();
-      } catch (_) {}
-
-      const clean = String(text)
-        .replace(/\s*\/\s*US/gi, '')
-        .replace(/\s*\/\s*UK/gi, '')
-        .replace(/\s*\/\s*ROI/gi, '')
-        .replace(/\(UAE\)/gi, '')
-        .replace(/\(US\)/gi, '')
-        .replace(/\(ROI\)/gi, '')
-        .trim();
-
-      const lang = (opts && opts.lang) || st.accent || 'en-GB';
-      const utt = new SpeechSynthesisUtterance(clean);
-      utt.lang = lang;
-      utt.rate = (opts && opts.rate) || 0.94;
-      utt.pitch = 1.02;
-      const v = pickVoice(lang);
-      if (v) utt.voice = v;
-      if (opts && typeof opts.onStart === 'function') utt.onstart = opts.onStart;
-      if (opts && typeof opts.onEnd === 'function') utt.onend = opts.onEnd;
-      if (opts && typeof opts.onEnd === 'function') utt.onerror = opts.onEnd;
-      root.speechSynthesis.speak(utt);
-    },
-
-    stopSpeak() {
-      if ('speechSynthesis' in root) {
-        try {
-          root.speechSynthesis.cancel();
-        } catch (_) {}
-      }
     }
   };
+
+  // Reuse each media element across taps. Start play() in the gesture itself,
+  // without waiting for fetch, timers or a speech voice list.
+  function channel() {
+    const player = typeof root.Audio === 'function' ? new Audio() : null;
+    let generation = 0;
+    let timer;
+
+    function stop() {
+      generation++;
+      clearTimeout(timer);
+      if (!player) return;
+      player.onplaying = player.onended = player.onerror = null;
+      player.pause();
+    }
+
+    function play(path, rate, fallback, opts = {}) {
+      stop();
+      if (!player) return fallback();
+      const current = generation;
+      function failed() {
+        if (generation !== current) return;
+        stop();
+        fallback();
+      }
+      try {
+        if (player.error || player.src !== new URL(path, document.baseURI).href) player.src = path;
+        else player.currentTime = 0;
+        player.defaultPlaybackRate = player.playbackRate = rate;
+        player.onplaying = () => {
+          clearTimeout(timer);
+          opts.onStart?.();
+        };
+        player.onended = opts.onEnd || null;
+        player.onerror = failed;
+        timer = setTimeout(failed, 5000);
+        player.play()?.catch(failed);
+      } catch (_) {
+        failed();
+      }
+    }
+    return { play, stop };
+  }
+
+  const speech = channel();
+  const effect = channel();
+  const stamp = channel();
+  let utterance = null;
+  let lastWarning = 0;
+
+  function warn() {
+    if (Date.now() - lastWarning < 3000) return;
+    lastWarning = Date.now();
+    VQ.ui?.toast('播放受阻，请用 Safari 或 Chrome 打开，调高媒体音量后再点播放。');
+  }
+
+  function stopSpeak() {
+    speech.stop();
+    if (utterance) {
+      utterance.onstart = utterance.onend = utterance.onerror = null;
+      utterance = null;
+      root.speechSynthesis.cancel();
+    }
+  }
+
+  function readAloud(text, lang, opts) {
+    function fail() {
+      utterance = null;
+      opts.onEnd?.();
+      warn();
+    }
+    try {
+      const voice = new root.SpeechSynthesisUtterance(text);
+      utterance = voice;
+      voice.lang = lang;
+      voice.rate = opts.rate || 0.94;
+      voice.onstart = opts.onStart || null;
+      voice.onend = () => {
+        utterance = null;
+        opts.onEnd?.();
+      };
+      voice.onerror = fail;
+      root.speechSynthesis.speak(voice);
+    } catch (_) {
+      fail();
+    }
+  }
+
+  VQ.audio = {
+    unlock() {
+      // Request the media playback route on browsers with Audio Session support.
+      try {
+        if (navigator.audioSession && navigator.audioSession.type !== 'playback') {
+          navigator.audioSession.type = 'playback';
+        }
+      } catch (_) { /* HTML audio works independently of this optional API. */ }
+    },
+
+    speak(text, opts = {}) {
+      const st = VQ.state.get();
+      if (!text || (!st.voiceEnabled && !opts.force)) return;
+      stopSpeak();
+      this.unlock();
+      const lang = opts.lang || st.accent || 'en-GB';
+      const clean = String(text).replace(/\s*\/\s*(?:US|UK|ROI)\b|\s*\((?:UAE|US|UK|ROI)\)/gi, '').trim();
+      const name = clean.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '');
+      const accent = lang === 'en-US' ? 'us' : 'uk';
+      const rate = (opts.rate || 0.94) / 0.94;
+      speech.play('audio/' + accent + '/' + name + '.mp3', rate, () => readAloud(clean, lang, opts), opts);
+    },
+
+    stopSpeak,
+
+    stopEffects() {
+      effect.stop();
+      stamp.stop();
+    }
+  };
+
+  for (const id of Object.keys(synth)) {
+    VQ.audio[id] = (combo) => {
+      if (!VQ.state.get().sfxEnabled) return;
+      VQ.audio.unlock();
+      const clip = id === 'correct' ? id + Math.min(7, Math.max(1, combo || 1)) : id;
+      const output = id === 'stamp' ? stamp : effect;
+      output.play('audio/sfx/' + clip + '.mp3', 1, () => {
+        try {
+          synth[id](combo);
+          if (!ctx || ctx.state !== 'running') warn();
+        } catch (_) { warn(); }
+      });
+    };
+  }
 })(window);
