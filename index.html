@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="preload" as="fetch" href="audio/packs/sfx.bin?v=sync1" crossorigin>
-  <title>VocabQuest · 英语图鉴大冒险 · 国家与数字</title>
+  <title>VocabQuest · 英语图鉴大冒险 — 01 国家与国籍 · 02 数字拍卖行</title>
   <link rel="stylesheet" href="css/style.css?v=sync1" />
-  <link rel="stylesheet" href="css/numbers.css?v=unit2" />
+  <link rel="stylesheet" href="css/numbers.css?v=u2v2" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -17,14 +17,14 @@
           <span class="brand-badge">DK</span>
           <span class="brand-text">
             <strong>VocabQuest</strong>
-            <small>英语图鉴大冒险</small>
+            <small id="brandSub">英语图鉴大冒险 · 01</small>
           </span>
         </button>
 
         <nav class="topbar-nav" aria-label="主导航">
-          <button class="nav-pill" data-nav="hub" type="button">🗺️ 冒险主页</button>
-          <button class="nav-pill" data-nav="atlas" type="button">📖 世界图鉴</button>
-          <button class="nav-pill" data-nav="passport" type="button">🛂 护照与徽章</button>
+          <button class="nav-pill" data-nav="hub" id="navHub" type="button">🗺️ 冒险主页</button>
+          <button class="nav-pill" data-nav="atlas" id="navAtlas" type="button">📖 世界图鉴</button>
+          <button class="nav-pill" data-nav="passport" id="navPassport" type="button">🛂 护照与徽章</button>
           <button class="nav-pill" data-nav="review" type="button">
             📒 错题本 <span class="nav-badge hidden" id="reviewCountBadge">0</span>
           </button>
@@ -35,8 +35,8 @@
             <span class="hud-lv">Lv.1</span>
             <span class="hud-xp-num">0 XP</span>
           </div>
-          <div class="hud-chip hud-stamps" id="hudStamps" title="护照已集印章">
-            <span>🎫</span>
+          <div class="hud-chip hud-stamps" id="hudStamps" title="当前章节收集进度">
+            <span id="hudStampIcon">🎫</span>
             <strong id="hudStampNum">0/33</strong>
           </div>
           <button class="icon-toggle" id="btnAccent" type="button" title="切换英音 / 美音">
@@ -60,20 +60,26 @@
   </div>
 
   <!-- Scripts loaded in dependency order so index.html works via file:// AND http:// -->
-  <script src="js/engine/series.js?v=unit2"></script>
-  <script src="js/data/unit01.js"></script>
-  <script src="js/data/unit02.js"></script>
-  <script src="js/engine/state.js?v=unit2"></script>
+  <script src="js/engine/series.js?v=u2v2"></script>
+  <script src="js/data/unit01.js?v=u2v2"></script>
+  <script src="js/data/unit02.js?v=u2v2"></script>
+  <script src="js/engine/state.js?v=u2v2"></script>
   <script src="js/engine/audio.js?v=sync1"></script>
-  <script src="js/components/flags.js"></script>
-  <script src="js/components/worldmap.js"></script>
+  <script src="js/components/flags.js?v=u2v2"></script>
+  <script src="js/components/worldmap.js?v=u2v2"></script>
+  <script src="js/components/numvisuals.js?v=u2v2"></script>
   <script src="js/games/atlas.js?v=sync1"></script>
   <script src="js/games/flagDash.js?v=sync1"></script>
   <script src="js/games/wordGrid.js?v=sync1"></script>
   <script src="js/games/radioDispatch.js?v=sync1"></script>
   <script src="js/games/passportSorter.js?v=sync1"></script>
   <script src="js/games/boardingGate.js?v=sync1"></script>
-  <script src="js/games/numbers.js?v=sync1"></script>
-  <script src="js/app.js?v=sync1"></script>
+  <script src="js/games/numAtlas.js?v=u2v2"></script>
+  <script src="js/games/bidMatch.js?v=u2v2"></script>
+  <script src="js/games/spellDoctor.js?v=u2v2"></script>
+  <script src="js/games/auctionEar.js?v=u2v2"></script>
+  <script src="js/games/priceBuilder.js?v=u2v2"></script>
+  <script src="js/games/fractionStudio.js?v=u2v2"></script>
+  <script src="js/app.js?v=u2v2"></script>
 </body>
 </html>

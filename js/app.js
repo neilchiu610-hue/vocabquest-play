@@ -1,12 +1,16 @@
 /* =========================================================
-   VocabQuest App Shell — Router, Hub, Passport, Review, FX
+   VocabQuest App Shell — Unified Multi-Chapter Router & Hub
+   Supports Unit 01 (Countries & Nationalities) & Unit 02 (Numbers Auction)
    ========================================================= */
 (function (root) {
   const VQ = (root.VocabQuest = root.VocabQuest || {});
   const mainStage = document.getElementById('mainStage');
   let cleanupView = null;
   let currentRoute = 'hub';
-  let inNumbers = location.hash === '#numbers';
+  let activeUnit = location.hash === '#numbers' ? 2 : 1;
+
+  const U1_ROUTES = ['hub', 'atlas', 'flagDash', 'wordGrid', 'radioDispatch', 'passportSorter', 'boardingGate'];
+  const U2_ROUTES = ['numbers', 'numAtlas', 'bidMatch', 'spellDoctor', 'auctionEar', 'priceBuilder', 'fractionStudio'];
 
   // ---------- Toast & Confetti UI Helpers ----------
   VQ.ui = {
@@ -70,18 +74,37 @@
     }
   };
 
-  // ---------- Persistent HUD Updater ----------
+  // ---------- Persistent Chapter-Aware HUD Updater ----------
   function syncHUD() {
     const st = VQ.state.get();
     const lv = VQ.state.getLevel();
     const counts = VQ.state.getCounts();
+    const isU2 = activeUnit === 2;
+
+    const brandSub = document.getElementById('brandSub');
+    if (brandSub) brandSub.textContent = isU2 ? '英语图鉴大冒险 · 02' : '英语图鉴大冒险 · 01';
+
+    const navHub = document.getElementById('navHub');
+    const navAtlas = document.getElementById('navAtlas');
+    const navPassport = document.getElementById('navPassport');
+    if (navHub) navHub.textContent = isU2 ? '🏛️ 拍卖主页' : '🗺️ 冒险主页';
+    if (navAtlas) navAtlas.textContent = isU2 ? '📚 数字图鉴' : '📖 世界图鉴';
+    if (navPassport) navPassport.textContent = isU2 ? '🏆 金库与徽章' : '🛂 护照与徽章';
 
     const lvEl = document.getElementById('hudLevel');
     if (lvEl) {
       lvEl.innerHTML = `<span class="hud-lv">Lv.${lv.level}</span><span class="hud-xp-num">${st.xp} XP</span>`;
     }
+
+    const stampIco = document.getElementById('hudStampIcon');
     const stampEl = document.getElementById('hudStampNum');
-    if (stampEl) stampEl.textContent = `${counts.stampCount}/33`;
+    if (isU2) {
+      if (stampIco) stampIco.textContent = '💰';
+      if (stampEl) stampEl.textContent = `${counts.numMasteredCount}/${VQ.data.unit02.totalCards}`;
+    } else {
+      if (stampIco) stampIco.textContent = '🎫';
+      if (stampEl) stampEl.textContent = `${counts.stampCount}/33`;
+    }
 
     const badge = document.getElementById('reviewCountBadge');
     if (badge) {
@@ -100,34 +123,84 @@
 
     document.querySelectorAll('[data-nav]').forEach((b) => {
       const target = b.dataset.nav;
-      const isStage = ['numbers', 'flagDash', 'wordGrid', 'radioDispatch', 'passportSorter', 'boardingGate'].includes(currentRoute);
-      const active = target === currentRoute || (target === 'hub' && isStage);
-      b.classList.toggle('is-active', active);
+      const inStageU1 = ['flagDash', 'wordGrid', 'radioDispatch', 'passportSorter', 'boardingGate'].includes(currentRoute);
+      const inStageU2 = ['bidMatch', 'spellDoctor', 'auctionEar', 'priceBuilder', 'fractionStudio'].includes(currentRoute);
+      const isActive =
+        (target === 'hub' && (currentRoute === 'hub' || currentRoute === 'numbers' || inStageU1 || inStageU2)) ||
+        (target === 'atlas' && (currentRoute === 'atlas' || currentRoute === 'numAtlas')) ||
+        (target === currentRoute);
+      b.classList.toggle('is-active', isActive);
     });
   }
 
-  function chapters(active) {
-    return `<nav class="unit-tabs" aria-label="选择章节">
-      <button data-go="hub" aria-pressed="${!active}">01　国家与国籍</button>
-      <button data-go="numbers" aria-pressed="${active}">02　数字拍卖行</button>
-    </nav>`;
+  function chapterStrip(unitNum) {
+    const counts = VQ.state.getCounts();
+    return `
+      <div class="chapter-strip">
+        <div class="chapter-pills" role="tablist" aria-label="切换章节">
+          <button class="chapter-pill ${unitNum === 1 ? 'is-active' : ''}" type="button" data-go="hub">
+            🛂 01 国家与国籍 <small>★ ${counts.totalStars}/15</small>
+          </button>
+          <button class="chapter-pill ${unitNum === 2 ? 'is-active' : ''}" type="button" data-go="numbers">
+            🔨 02 数字拍卖行 <small>★ ${counts.u2TotalStars}/15</small>
+          </button>
+        </div>
+        <div class="chapter-summary-chip">
+          <span>系列总星</span>
+          <strong>★ ${counts.totalStars + counts.u2TotalStars} / 30</strong>
+          <span>·</span>
+          <span>已开放 2 / 78 章</span>
+        </div>
+      </div>
+    `;
   }
 
-  // ---------- Hub View ----------
+  function roadmapSection(unitNum) {
+    const gs = VQ.series.themes[0];
+    const otherThemes = VQ.series.themes.slice(1);
+    return `
+      <div class="section-head">
+        <h2>📚 全书系列蓝图（12 大主题 · 78 单元 · 3,000+ 词）</h2>
+        <p>统一数据驱动引擎，第 01–02 章均已完整嵌入同一套图鉴、成就与错题系统</p>
+      </div>
+      <section class="card" style="padding:18px;background:#fffdf8;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+          <strong style="font-size:15.5px;">${gs.icon} ${gs.zh} · ${gs.title}（Unit ${gs.range}）</strong>
+          <span class="pill-tag" style="background:#fff1dc;">当前正在浏览：Unit 0${unitNum}</span>
+        </div>
+        <div class="series-grid">
+          ${gs.units
+            .map(
+              (u) => `
+              <div class="unit-mini ${u.status === 'live' ? 'is-live' : ''}" ${u.status === 'live' ? `data-go="${u.num === '02' ? 'numbers' : 'hub'}" role="button" tabindex="0"` : ''}>
+                <div class="unit-mini-num">${u.num}</div>
+                <div class="unit-mini-body">
+                  <strong>${u.icon} ${u.zh}</strong>
+                  <span>${u.status === 'live' ? '✅ 已上线 · 点击进入' : `规划玩法：${u.genre}`}</span>
+                </div>
+              </div>`
+            )
+            .join('')}
+        </div>
+        <div class="theme-strip">
+          ${otherThemes
+            .map((t) => `<span class="theme-chip" title="${t.sample}">${t.icon} ${t.zh} <i>${t.range}</i></span>`)
+            .join('')}
+        </div>
+      </section>
+    `;
+  }
+
+  // ---------- Unit 01 Hub ----------
   function renderHub() {
     const unit = VQ.data.unit01;
     const st = VQ.state.get();
     const lv = VQ.state.getLevel();
     const counts = VQ.state.getCounts();
-    const gs = VQ.series.themes[0];
-    const otherThemes = VQ.series.themes.slice(1);
-    const totalStars = 15;
-
-    const nextStage =
-      unit.stages.find((s) => !st.stages[s.id]?.cleared) || unit.stages[0];
+    const nextStage = unit.stages.find((s) => !st.stages[s.id]?.cleared) || unit.stages[0];
 
     mainStage.innerHTML = `
-      ${chapters(false)}
+      ${chapterStrip(1)}
       <section class="hero">
         <div class="hero-main">
           <div class="hero-stamp-deco">UNIT 01<br/>APPROVED<br/>2026</div>
@@ -135,17 +208,15 @@
             <div class="hero-kicker">🧭 DK 英语图鉴游戏系列 · 第 01 章</div>
             <h1>环球护照大冒险：<br/><span>国家与国籍</span></h1>
             <p class="hero-desc">
-              把《English for Everyone: English Vocabulary Builder》原书 <b>pp. 10–13</b> 变成真正好玩的互动闯关！
-              内置 <b>33 枚高清矢量国旗</b>、<b>21 组国籍变形规律</b>、<b>英美双口音实时朗读</b> 与完整 <b>1.3–1.7 五大趣味关卡</b>。
+              把《English for Everyone: English Vocabulary Builder》原书 <b>pp. 10–13</b> 变成互动闯关！
+              内置 <b>33 枚高清矢量国旗</b>、<b>21 组国籍变形规律</b>、<b>英美双口音原声</b> 与完整 <b>1.3–1.7 五大关卡</b>。
             </p>
           </div>
           <div class="hero-actions">
             <button class="btn btn-primary btn-lg" type="button" data-go="${nextStage.id}">
               ${counts.clearedStages === 0 ? '🚀 开始闯关之旅' : `▶ 继续闯关：${nextStage.title}`}
             </button>
-            <button class="btn btn-teal btn-lg" type="button" data-go="atlas">
-              📖 先逛世界图鉴
-            </button>
+            <button class="btn btn-teal btn-lg" type="button" data-go="atlas">📖 先逛世界图鉴</button>
             <button class="btn" type="button" id="btnTestAudio">🔊 试听声音</button>
           </div>
         </div>
@@ -153,24 +224,15 @@
         <aside class="hero-passport">
           <div class="passport-top">
             <div>
-              <div class="passport-emblem">PASSPORT · VOCABQUEST</div>
+              <div class="passport-emblem">PASSPORT · UNIT 01</div>
               <div class="passport-title">${lv.title}</div>
             </div>
             <span style="font-size:32px;">🛂</span>
           </div>
           <div class="passport-stats">
-            <div class="p-stat">
-              <strong>${counts.stampCount}/33</strong>
-              <span>国家印章</span>
-            </div>
-            <div class="p-stat">
-              <strong>${counts.totalStars}/${totalStars}</strong>
-              <span>关卡星星</span>
-            </div>
-            <div class="p-stat">
-              <strong>${counts.natCount}/21</strong>
-              <span>国籍词掌握</span>
-            </div>
+            <div class="p-stat"><strong>${counts.stampCount}/33</strong><span>国家印章</span></div>
+            <div class="p-stat"><strong>${counts.totalStars}/15</strong><span>关卡星星</span></div>
+            <div class="p-stat"><strong>${counts.natCount}/21</strong><span>国籍词掌握</span></div>
           </div>
           <div class="xp-bar-wrap">
             <div class="xp-bar-meta">
@@ -203,42 +265,11 @@
                   <span class="stars">${[1, 2, 3].map((i) => `<span class="${i <= p.stars ? 'star-on' : 'star-off'}">★</span>`).join('')}</span>
                   <span class="stage-xp">${p.bestScore > 0 ? `最高 ${p.bestScore}` : s.xp}</span>
                 </div>
-              </button>
-            `;
+              </button>`;
           })
           .join('')}
       </section>
-
-      <div class="section-head">
-        <h2>📚 全书系列蓝图（12 大主题 · 78 单元 · 3,000+ 词）</h2>
-        <p>采用统一数据驱动引擎，第 02–78 章可按同套 JSON 模板持续上线</p>
-      </div>
-      <section class="card" style="padding:18px;background:#fffdf8;">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
-          <strong style="font-size:15.5px;">${gs.icon} ${gs.zh} · ${gs.title}（Unit ${gs.range}）</strong>
-          <span class="pill-tag" style="background:#fff1dc;">已开放 Unit 01–02</span>
-        </div>
-        <div class="series-grid">
-          ${gs.units
-            .map(
-              (u) => `
-              <div class="unit-mini ${u.status === 'live' ? 'is-live' : ''}" ${u.status === 'live' ? `data-go="${u.num === '02' ? 'numbers' : 'atlas'}" role="button" tabindex="0"` : ''}>
-                <div class="unit-mini-num">${u.num}</div>
-                <div class="unit-mini-body">
-                  <strong>${u.icon} ${u.zh}</strong>
-                  <span>${u.status === 'live' ? '✅ 已上线 · 点击体验' : `规划玩法：${u.genre}`}</span>
-                </div>
-              </div>
-            `
-            )
-            .join('')}
-        </div>
-        <div class="theme-strip">
-          ${otherThemes
-            .map((t) => `<span class="theme-chip" title="${t.sample}">${t.icon} ${t.zh} <i>${t.range}</i></span>`)
-            .join('')}
-        </div>
-      </section>
+      ${roadmapSection(1)}
     `;
 
     mainStage.querySelector('#btnTestAudio').addEventListener('click', () => {
@@ -254,98 +285,241 @@
     });
   }
 
-  // ---------- Passport & Badges View ----------
-  function renderPassport() {
-    const unit = VQ.data.unit01;
+  // ---------- Unit 02 Hub (Same First-Class Structure!) ----------
+  function renderNumbersHub() {
+    const unit = VQ.data.unit02;
     const st = VQ.state.get();
+    const lv = VQ.state.getLevel();
     const counts = VQ.state.getCounts();
+    const nextStage = unit.stages.find((s) => !st.unit02Stages[s.id]?.cleared) || unit.stages[0];
 
     mainStage.innerHTML = `
-      <div class="game-shell" style="max-width:1080px;">
-        <div class="game-top">
-          <div class="game-title-grp">
-            <button class="btn btn-sm" type="button" data-go="hub">← 返回</button>
+      ${chapterStrip(2)}
+      <section class="hero">
+        <div class="hero-main hero-u2">
+          <div class="hero-u2-art-wrap">${VQ.components.num.auctionEmblemSVG()}</div>
+          <div style="position:relative;z-index:2;">
+            <div class="hero-kicker" style="background:#0e9aa7;">🔨 DK 英语图鉴游戏系列 · 第 02 章</div>
+            <h1>数字拍卖行：<br/><span style="color:#0a747e;">数字与计量</span></h1>
+            <p class="hero-desc">
+              把《English for Everyone: English Vocabulary Builder》原书 <b>pp. 14–17</b> 全面重构为互动闯关！
+              内置 <b>${unit.totalCards} 张图解数字卡</b>、<b>数位拆解器</b>、<b>-teen/-ty 易混对决</b>、<b>切披萨工坊</b> 与 <b>2.5–2.9 五大挑战</b>。
+            </p>
+          </div>
+          <div class="hero-actions" style="position:relative;z-index:2;">
+            <button class="btn btn-primary btn-lg" type="button" data-go="${nextStage.id}">
+              ${counts.u2ClearedStages === 0 ? '🔨 开始竞拍闯关' : `▶ 继续闯关：${nextStage.title}`}
+            </button>
+            <button class="btn btn-teal btn-lg" type="button" data-go="numAtlas">📚 先逛数字图鉴</button>
+            <button class="btn" type="button" id="btnTestNumAudio">🔊 试听报价</button>
+          </div>
+        </div>
+
+        <aside class="hero-passport hero-ledger">
+          <div class="passport-top">
             <div>
-              <h2>🛂 我的护照与成就徽章</h2>
-              <small>点击已获得的印章可重温发音；灰色国旗需在闯关中答对解锁！</small>
+              <div class="passport-emblem">AUCTION LEDGER · UNIT 02</div>
+              <div class="passport-title">${counts.u2ClearedStages >= 5 ? '金牌数字拍卖师' : lv.title}</div>
             </div>
+            <span style="font-size:32px;">🏆</span>
           </div>
-          <div class="game-hud">
-            <span class="stat-pill">🎫 ${counts.stampCount}/33</span>
-            <button class="btn btn-sm btn-coral" type="button" id="btnResetProgress">重置存档</button>
+          <div class="passport-stats">
+            <div class="p-stat"><strong>${counts.numMasteredCount}/${unit.totalCards}</strong><span>金库掌握</span></div>
+            <div class="p-stat"><strong>${counts.u2TotalStars}/15</strong><span>关卡星星</span></div>
+            <div class="p-stat"><strong>${counts.u2ClearedStages}/5</strong><span>已通关数</span></div>
           </div>
-        </div>
+          <div class="xp-bar-wrap">
+            <div class="xp-bar-meta">
+              <span>Lv.${lv.level} · ${st.xp} XP</span>
+              <span>${lv.next ? `距 Lv.${lv.next.level} 还差 ${lv.next.min - st.xp} XP` : '已达最高头衔！'}</span>
+            </div>
+            <div class="xp-bar"><i style="width:${Math.round(lv.progress * 100)}%"></i></div>
+          </div>
+        </aside>
+      </section>
 
-        <div class="section-head" style="margin-top:8px;">
-          <h2>🏅 成就徽章 (${Object.keys(st.badges).length}/${unit.badges.length})</h2>
-        </div>
-        <div class="badge-grid">
-          ${unit.badges
-            .map((b) => {
-              const unlocked = !!st.badges[b.id];
-              return `
-                <div class="badge-card ${unlocked ? 'is-unlocked' : ''}">
-                  <div class="badge-ico">${unlocked ? b.icon : '🔒'}</div>
-                  <div>
-                    <strong style="font-size:15px;">${b.title}</strong>
-                    <div style="font-size:12.5px;color:#51606d;font-weight:700;margin-top:2px;">${b.desc}</div>
-                  </div>
-                </div>
-              `;
-            })
-            .join('')}
-        </div>
-
-        <div class="section-head">
-          <h2>🌍 33 国护照印章墙</h2>
-          <p>已集齐 ${counts.stampCount} / 33 枚</p>
-        </div>
-        <div class="stamp-grid">
-          ${unit.countries
-            .map((c) => {
-              const earned = !!st.stamps[c.id];
-              return `
-                <div class="stamp-slot ${earned ? 'is-earned' : ''}" data-speak="${c.name}" style="cursor:pointer;">
-                  ${VQ.components.flagSVG(c.id)}
-                  <strong>${earned ? `✅ ${c.shortName}` : '???'}</strong>
-                  <span>${c.zh}${c.nationality ? ` · ${earned ? c.nationality : '国籍未解锁'}` : ''}</span>
-                </div>
-              `;
-            })
-            .join('')}
-        </div>
+      <div class="section-head">
+        <h2>🎮 第二章五大闯关 <span class="pill-tag" style="background:#dcf4f6;">已完成 ${counts.u2ClearedStages}/5</span></h2>
+        <p>完整对应原书 2.5–2.9，每种题型均配备独立交互玩法与进阶挑战模式</p>
       </div>
+      <section class="stage-grid">
+        ${unit.stages
+          .map((s) => {
+            const p = st.unit02Stages[s.id] || { stars: 0, bestScore: 0 };
+            return `
+              <button class="stage-card" type="button" data-go="${s.id}">
+                <div class="stage-icon-row">
+                  <span class="stage-icon" style="background:${s.color};">${s.icon}</span>
+                  <span class="stage-ref">原书 ${s.ref}</span>
+                </div>
+                <h3>${s.num}. ${s.title}</h3>
+                <div class="stage-en">${s.en}</div>
+                <p class="stage-desc">${s.desc}</p>
+                <div class="stage-footer">
+                  <span class="stars">${[1, 2, 3].map((i) => `<span class="${i <= p.stars ? 'star-on' : 'star-off'}">★</span>`).join('')}</span>
+                  <span class="stage-xp">${p.bestScore > 0 ? `最高 ${p.bestScore}` : s.xp}</span>
+                </div>
+              </button>`;
+          })
+          .join('')}
+      </section>
+      ${roadmapSection(2)}
     `;
 
-    mainStage.querySelector('[data-go="hub"]')?.addEventListener('click', () => go(inNumbers ? 'numbers' : 'hub'));
-    mainStage.querySelectorAll('[data-speak]').forEach((el) => {
+    mainStage.querySelector('#btnTestNumAudio').addEventListener('click', () => {
+      VQ.audio.click();
+      VQ.audio.speak('two hundred and fifty', { force: true });
+      VQ.ui.toast('试听报价：250 — two hundred and fifty');
+    });
+    mainStage.querySelectorAll('[data-go]').forEach((el) => {
       el.addEventListener('click', () => {
         VQ.audio.click();
-        VQ.audio.speak(el.dataset.speak, { force: true });
+        go(el.dataset.go);
       });
-    });
-    mainStage.querySelector('#btnResetProgress')?.addEventListener('click', () => {
-      if (confirm('确定要清空所有印章、分数和徽章进度吗？')) {
-        VQ.state.reset();
-        VQ.ui.toast('进度已重置，重新出发！');
-        renderPassport();
-      }
     });
   }
 
-  // ---------- Review Deck View ----------
+  // ---------- Unified Passport / Vault & All-Chapter Badges ----------
+  function renderPassport() {
+    const u1 = VQ.data.unit01;
+    const u2 = VQ.data.unit02;
+    const st = VQ.state.get();
+    const counts = VQ.state.getCounts();
+    let vaultTab = activeUnit === 2 ? 'u2' : 'u1';
+
+    function draw() {
+      const allBadges = [...u1.badges, ...u2.badges];
+      const unlockedCount = allBadges.filter((b) => !!st.badges[b.id]).length;
+
+      mainStage.innerHTML = `
+        <div class="game-shell" style="max-width:1080px;">
+          <div class="game-top">
+            <div class="game-title-grp">
+              <button class="btn btn-sm" type="button" id="btnBackHome">← 返回</button>
+              <div>
+                <h2>${vaultTab === 'u2' ? '🏆 数字金库与全书徽章' : '🛂 我的护照与全书徽章'}</h2>
+                <small>点击已解锁词条可重温原声发音，跨章节收集所有成就！</small>
+              </div>
+            </div>
+            <div class="game-hud">
+              <div class="mode-switch">
+                <button type="button" data-vtab="u1" class="${vaultTab === 'u1' ? 'is-active' : ''}">🛂 01 国旗印章</button>
+                <button type="button" data-vtab="u2" class="${vaultTab === 'u2' ? 'is-active' : ''}">💰 02 数字金库</button>
+              </div>
+              <button class="btn btn-sm btn-coral" type="button" id="btnResetProgress">重置存档</button>
+            </div>
+          </div>
+
+          <div class="section-head" style="margin-top:8px;">
+            <h2>🏅 全系列成就徽章 (${unlockedCount}/${allBadges.length})</h2>
+          </div>
+          <div class="badge-grid">
+            ${allBadges
+              .map((b) => {
+                const unlocked = !!st.badges[b.id];
+                return `
+                  <div class="badge-card ${unlocked ? 'is-unlocked' : ''}">
+                    <div class="badge-ico">${unlocked ? b.icon : '🔒'}</div>
+                    <div>
+                      <strong style="font-size:14.5px;">${b.title}</strong>
+                      <div style="font-size:12px;color:#51606d;font-weight:700;margin-top:2px;">${b.desc}</div>
+                    </div>
+                  </div>`;
+              })
+              .join('')}
+          </div>
+
+          ${
+            vaultTab === 'u1'
+              ? `
+                <div class="section-head">
+                  <h2>🌍 33 国护照印章墙</h2>
+                  <p>已集齐 ${counts.stampCount} / 33 枚</p>
+                </div>
+                <div class="stamp-grid">
+                  ${u1.countries
+                    .map((c) => {
+                      const earned = !!st.stamps[c.id];
+                      return `
+                        <div class="stamp-slot ${earned ? 'is-earned' : ''}" data-speak="${c.name}" style="cursor:pointer;">
+                          ${VQ.components.flagSVG(c.id)}
+                          <strong>${earned ? `✅ ${c.shortName}` : '???'}</strong>
+                          <span>${c.zh}${c.nationality ? ` · ${earned ? c.nationality : '国籍未解锁'}` : ''}</span>
+                        </div>`;
+                    })
+                    .join('')}
+                </div>
+              `
+              : `
+                <div class="section-head">
+                  <h2>💰 第二章数字收藏金库（已掌握 ${counts.numMasteredCount} / ${u2.totalCards}）</h2>
+                  <p>已点亮的拍品排在前面，涵盖分数、百分数、小数、大数、序数与易错基数词</p>
+                </div>
+                <div class="stamp-grid">
+                  ${u2.cardsList
+                    .filter((c) => c.group !== 'cardinal' || [12, 13, 14, 15, 18, 19, 20, 30, 40, 50, 80, 90, 100].includes(Number(c.value)))
+                    .sort((a, b) => {
+                      const ea = st.numberMastered[a.value] ? 1 : 0;
+                      const eb = st.numberMastered[b.value] ? 1 : 0;
+                      if (ea !== eb) return eb - ea;
+                      const order = { fraction: 0, percent: 1, decimal: 2, ordinal: 3, large: 4, cardinal: 5 };
+                      return (order[a.group] ?? 9) - (order[b.group] ?? 9);
+                    })
+                    .map((c) => {
+                      const earned = !!st.numberMastered[c.value];
+                      return `
+                        <div class="stamp-slot ${earned ? 'is-earned' : ''}" data-speak="${c.words}" style="cursor:pointer;">
+                          <div class="vault-slot-visual">${VQ.components.num.numberMiniVisual(c.value)}</div>
+                          <strong>${earned ? `✅ ${c.value}` : '未解锁'}</strong>
+                          <span>${earned ? c.words : '去闯关点亮'}</span>
+                        </div>`;
+                    })
+                    .join('')}
+                </div>
+              `
+          }
+        </div>
+      `;
+
+      mainStage.querySelector('#btnBackHome').addEventListener('click', () => go(activeUnit === 2 ? 'numbers' : 'hub'));
+      mainStage.querySelectorAll('[data-vtab]').forEach((b) => {
+        b.addEventListener('click', () => {
+          VQ.audio.click();
+          vaultTab = b.dataset.vtab;
+          draw();
+        });
+      });
+      mainStage.querySelectorAll('[data-speak]').forEach((el) => {
+        el.addEventListener('click', () => {
+          VQ.audio.click();
+          VQ.audio.speak(el.dataset.speak, { force: true });
+        });
+      });
+      mainStage.querySelector('#btnResetProgress')?.addEventListener('click', () => {
+        if (confirm('确定要清空所有章节的印章、数字金库、分数和徽章进度吗？')) {
+          VQ.state.reset();
+          VQ.ui.toast('进度已重置，重新出发！');
+          draw();
+        }
+      });
+    }
+
+    draw();
+  }
+
+  // ---------- Unified Review Deck ----------
   function renderReview() {
-    const unit = VQ.data.unit01;
+    const u1 = VQ.data.unit01;
     const items = Object.values(VQ.state.get().reviewDeck);
 
     mainStage.innerHTML = `
       <div class="game-shell" style="max-width:980px;">
         <div class="game-top">
           <div class="game-title-grp">
-            <button class="btn btn-sm" type="button" data-go="${inNumbers ? 'numbers' : 'hub'}">← 返回</button>
+            <button class="btn btn-sm" type="button" data-go="${activeUnit === 2 ? 'numbers' : 'hub'}">← 返回</button>
             <div>
-              <h2>📒 错题复习本</h2>
-              <small>闯关中答错的词会自动收进这里，连续答对 2 次即可移出！</small>
+              <h2>📒 跨章节错题复习本</h2>
+              <small>Unit 01 与 Unit 02 答错的词都会自动收进这里，连续复习 2 次即可移出！</small>
             </div>
           </div>
           <span class="stat-pill">待复习：${items.length}</span>
@@ -358,34 +532,42 @@
                 <div style="font-size:52px;margin-bottom:8px;">✨</div>
                 <h3 style="margin:0 0 8px;font-size:22px;">错题本空空如也！</h3>
                 <p style="margin:0 0 18px;color:#51606d;font-weight:700;">目前没有需要攻克的错题，快去挑战下一关吧！</p>
-                <button class="btn btn-primary" type="button" data-go="${inNumbers ? 'numbers' : 'flagDash'}">去闯关练习 →</button>
+                <button class="btn btn-primary" type="button" data-go="${activeUnit === 2 ? 'numbers' : 'flagDash'}">去闯关练习 →</button>
               </div>
             `
             : `
               <div class="review-list">
                 ${items
-                  .map(
-                    (it) => `
-                    <div class="review-item">
-                      <div class="r-head">
-                        <span class="pill-tag">${it.kind}</span>
-                        <span style="font-size:12px;color:#b43434;font-weight:900;">错 ${it.misses} 次 · 连对 ${it.streak || 0}/2</span>
-                      </div>
-                      <div style="display:flex;align-items:center;gap:12px;">
-                        ${it.countryId && unit.countriesById[it.countryId] ? `<div style="width:58px;flex-shrink:0;">${VQ.components.flagSVG(it.countryId)}</div>` : ''}
-                        <div>
-                          <div style="font-size:12.5px;color:#51606d;font-weight:700;">${it.prompt}</div>
-                          <div style="font-size:18px;font-weight:900;">${it.answer}</div>
-                          <div style="font-size:12.5px;color:#51606d;font-weight:700;">${it.zh || ''}</div>
+                  .map((it) => {
+                    const visual =
+                      it.countryId && u1.countriesById[it.countryId]
+                        ? `<div style="width:58px;flex-shrink:0;">${VQ.components.flagSVG(it.countryId)}</div>`
+                        : it.numValue
+                        ? `<div style="flex-shrink:0;">${VQ.components.num.numberMiniVisual(it.numValue)}</div>`
+                        : '';
+                    const sayText = it.numValue && VQ.data.unit02.cards[it.numValue]
+                      ? VQ.data.unit02.cards[it.numValue].words
+                      : String(it.answer).replace(/\s*\(.*?\)/g, '').trim();
+                    return `
+                      <div class="review-item">
+                        <div class="r-head">
+                          <span class="pill-tag">${it.kind}</span>
+                          <span style="font-size:12px;color:#b43434;font-weight:900;">错 ${it.misses} 次 · 连对 ${it.streak || 0}/2</span>
                         </div>
-                      </div>
-                      <div style="display:flex;gap:8px;margin-top:4px;">
-                        <button class="btn btn-sm btn-teal" style="flex:1;" type="button" data-say="${it.answer}">🔊 听读音</button>
-                        <button class="btn btn-sm btn-green" style="flex:1;" type="button" data-master="${it.key}">✓ 我记住了</button>
-                      </div>
-                    </div>
-                  `
-                  )
+                        <div style="display:flex;align-items:center;gap:12px;">
+                          ${visual}
+                          <div>
+                            <div style="font-size:12.5px;color:#51606d;font-weight:700;">${it.prompt}</div>
+                            <div style="font-size:17px;font-weight:900;">${it.answer}</div>
+                            <div style="font-size:12px;color:#51606d;font-weight:700;">${it.zh || ''}</div>
+                          </div>
+                        </div>
+                        <div style="display:flex;gap:8px;margin-top:4px;">
+                          <button class="btn btn-sm btn-teal" style="flex:1;" type="button" data-say="${sayText}">🔊 听读音</button>
+                          <button class="btn btn-sm btn-green" style="flex:1;" type="button" data-master="${it.key}">✓ 我记住了</button>
+                        </div>
+                      </div>`;
+                  })
                   .join('')}
               </div>
             `
@@ -410,8 +592,8 @@
   }
 
   function prepareAudio() {
-    if (currentRoute !== 'numbers') VQ.audio.prepare(1);
-    if (currentRoute === 'numbers' || currentRoute === 'review') VQ.audio.prepare(2);
+    if (activeUnit === 1 || currentRoute === 'review') VQ.audio.prepare(1);
+    if (activeUnit === 2 || currentRoute === 'review') VQ.audio.prepare(2);
   }
 
   // ---------- Router ----------
@@ -421,18 +603,29 @@
       cleanupView();
       cleanupView = null;
     }
+
+    if (U1_ROUTES.includes(route)) activeUnit = 1;
+    else if (U2_ROUTES.includes(route)) activeUnit = 2;
+
     if (route === 'numbers' || route === 'hub') {
-      inNumbers = route === 'numbers';
-      const hash = inNumbers ? '#numbers' : '';
+      const hash = route === 'numbers' ? '#numbers' : '';
       if (location.hash !== hash) history.replaceState(null, '', hash || location.href.split('#')[0]);
     }
+
     currentRoute = route;
-    VQ.audio.prime(route === 'hub' ? ['Canada', 'Australian', 'South Korea'] : []);
+    VQ.audio.prime(
+      route === 'hub'
+        ? ['Canada', 'Australian', 'South Korea']
+        : route === 'numbers'
+        ? ['two hundred and fifty', 'forty', 'three fifths']
+        : []
+    );
     prepareAudio();
     root.scrollTo({ top: 0, behavior: 'smooth' });
-    const ctx = { go, chapters };
+    const ctx = { go, activeUnit };
 
     if (route === 'hub') renderHub();
+    else if (route === 'numbers') renderNumbersHub();
     else if (route === 'passport') renderPassport();
     else if (route === 'review') renderReview();
     else if (VQ.games[route]) cleanupView = VQ.games[route](mainStage, ctx) || null;
@@ -445,14 +638,17 @@
   document.getElementById('btnHome').addEventListener('click', () => {
     VQ.audio.unlock();
     VQ.audio.click();
-    go('hub');
+    go(activeUnit === 2 ? 'numbers' : 'hub');
   });
 
   document.querySelectorAll('[data-nav]').forEach((btn) => {
     btn.addEventListener('click', () => {
       VQ.audio.unlock();
       VQ.audio.click();
-      go(inNumbers && btn.dataset.nav === 'hub' ? 'numbers' : btn.dataset.nav);
+      const target = btn.dataset.nav;
+      if (target === 'hub') go(activeUnit === 2 ? 'numbers' : 'hub');
+      else if (target === 'atlas') go(activeUnit === 2 ? 'numAtlas' : 'atlas');
+      else go(target);
     });
   });
 
@@ -476,5 +672,5 @@
 
   root.addEventListener('hashchange', () => go(location.hash === '#numbers' ? 'numbers' : 'hub'));
   VQ.state.subscribe(syncHUD);
-  go(inNumbers ? 'numbers' : 'hub');
+  go(location.hash === '#numbers' ? 'numbers' : 'hub');
 })(window);

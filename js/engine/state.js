@@ -13,6 +13,8 @@
       sfxEnabled: true,
       voiceEnabled: true,
       numberStars: {},
+      numberMastered: {}, // value -> true (Unit 02 vault)
+      numberVisited: {}, // value -> true (Unit 02 atlas)
       stamps: {}, // countryId -> true
       nationalities: {}, // countryId -> true
       atlasVisited: {}, // countryId -> true
@@ -22,6 +24,13 @@
         radioDispatch: { stars: 0, bestScore: 0, plays: 0, cleared: false },
         passportSorter: { stars: 0, bestScore: 0, plays: 0, cleared: false },
         boardingGate: { stars: 0, bestScore: 0, plays: 0, cleared: false }
+      },
+      unit02Stages: {
+        bidMatch: { stars: 0, bestScore: 0, plays: 0, cleared: false },
+        spellDoctor: { stars: 0, bestScore: 0, plays: 0, cleared: false },
+        auctionEar: { stars: 0, bestScore: 0, plays: 0, cleared: false },
+        priceBuilder: { stars: 0, bestScore: 0, plays: 0, cleared: false },
+        fractionStudio: { stars: 0, bestScore: 0, plays: 0, cleared: false }
       },
       reviewDeck: {}, // key -> { key, kind, prompt, answer, zh, countryId, misses, streak }
       badges: {}, // badgeId -> timestamp
@@ -40,9 +49,29 @@
       if (!raw) return defaultState();
       const parsed = JSON.parse(raw);
       const base = defaultState();
+      const mergedU2 = {
+        bidMatch: { ...base.unit02Stages.bidMatch, ...(parsed.unit02Stages?.bidMatch || {}) },
+        spellDoctor: { ...base.unit02Stages.spellDoctor, ...(parsed.unit02Stages?.spellDoctor || {}) },
+        auctionEar: { ...base.unit02Stages.auctionEar, ...(parsed.unit02Stages?.auctionEar || {}) },
+        priceBuilder: { ...base.unit02Stages.priceBuilder, ...(parsed.unit02Stages?.priceBuilder || {}) },
+        fractionStudio: { ...base.unit02Stages.fractionStudio, ...(parsed.unit02Stages?.fractionStudio || {}) }
+      };
+      // Migrate legacy numberStars (0..4) into unified unit02Stages
+      const legacyIds = ['bidMatch', 'spellDoctor', 'auctionEar', 'priceBuilder', 'fractionStudio'];
+      if (parsed.numberStars) {
+        legacyIds.forEach((sid, idx) => {
+          const ls = parsed.numberStars[idx] || 0;
+          if (ls > mergedU2[sid].stars) {
+            mergedU2[sid].stars = ls;
+            mergedU2[sid].cleared = ls >= 1;
+          }
+        });
+      }
       return {
         ...base,
         ...parsed,
+        numberMastered: { ...base.numberMastered, ...(parsed.numberMastered || {}) },
+        numberVisited: { ...base.numberVisited, ...(parsed.numberVisited || {}) },
         stamps: { ...base.stamps, ...(parsed.stamps || {}) },
         nationalities: { ...base.nationalities, ...(parsed.nationalities || {}) },
         atlasVisited: { ...base.atlasVisited, ...(parsed.atlasVisited || {}) },
@@ -53,6 +82,7 @@
           passportSorter: { ...base.stages.passportSorter, ...(parsed.stages?.passportSorter || {}) },
           boardingGate: { ...base.stages.boardingGate, ...(parsed.stages?.boardingGate || {}) }
         },
+        unit02Stages: mergedU2,
         reviewDeck: { ...(parsed.reviewDeck || {}) },
         badges: { ...(parsed.badges || {}) }
       };
@@ -116,8 +146,16 @@
       const atlasCount = Object.keys(state.atlasVisited).length;
       const totalStars = Object.values(state.stages).reduce((s, x) => s + (x.stars || 0), 0);
       const clearedStages = Object.values(state.stages).filter((x) => x.cleared).length;
+      const numMasteredCount = Object.keys(state.numberMastered).length;
+      const numVisitedCount = Object.keys(state.numberVisited).length;
+      const u2TotalStars = Object.values(state.unit02Stages).reduce((s, x) => s + (x.stars || 0), 0);
+      const u2ClearedStages = Object.values(state.unit02Stages).filter((x) => x.cleared).length;
       const reviewCount = Object.keys(state.reviewDeck).length;
-      return { stampCount, natCount, atlasCount, totalStars, clearedStages, reviewCount };
+      return {
+        stampCount, natCount, atlasCount, totalStars, clearedStages,
+        numMasteredCount, numVisitedCount, u2TotalStars, u2ClearedStages,
+        reviewCount
+      };
     },
 
     setPref(key, val) {
@@ -178,11 +216,45 @@
       }
     },
 
-    recordNumberStage(id, stars) {
-      const best = state.numberStars[id] || 0;
-      if (stars <= best) return;
-      state.numberStars[id] = stars;
-      state.xp += 10 * (stars - best);
+    masterNumber(val) {
+      const k = String(val || '');
+      if (!k) return false;
+      const isNew = !state.numberMastered[k];
+      state.numberMastered[k] = true;
+      if (isNew) {
+        state.xp += 6;
+        save();
+        this.checkBadges();
+      }
+      return isNew;
+    },
+
+    markNumberVisited(val) {
+      const k = String(val || '');
+      if (!k) return;
+      const isNew = !state.numberVisited[k];
+      state.numberVisited[k] = true;
+      if (isNew) {
+        state.xp += 2;
+        save();
+      }
+    },
+
+    recordNumberStage(id, stars, score) {
+      const keys = ['bidMatch', 'spellDoctor', 'auctionEar', 'priceBuilder', 'fractionStudio'];
+      const stageKey = typeof id === 'number' ? keys[id] : id;
+      const idx = keys.indexOf(stageKey);
+      const st = state.unit02Stages[stageKey];
+      if (!st) return;
+      st.plays += 1;
+      if (score && score > st.bestScore) st.bestScore = score;
+      const prevBest = st.stars || 0;
+      if (stars > prevBest) {
+        st.stars = stars;
+        state.xp += 12 * (stars - prevBest);
+      }
+      if (stars >= 1) st.cleared = true;
+      if (idx >= 0 && stars > (state.numberStars[idx] || 0)) state.numberStars[idx] = stars;
       save();
       this.checkBadges();
     },
@@ -227,7 +299,10 @@
     },
 
     checkBadges() {
-      const defs = (VQ.data && VQ.data.unit01 && VQ.data.unit01.badges) || [];
+      const defs = [
+        ...((VQ.data && VQ.data.unit01 && VQ.data.unit01.badges) || []),
+        ...((VQ.data && VQ.data.unit02 && VQ.data.unit02.badges) || [])
+      ];
       const counts = this.getCounts();
       const newlyUnlocked = [];
       defs.forEach((b) => {
