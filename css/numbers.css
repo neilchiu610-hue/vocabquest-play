@@ -697,8 +697,8 @@
   .hud-chip { padding: 4px 8px; font-size: 11.5px; }
   .hero-u2-art-wrap { display: none; }
   .chapter-strip { flex-direction: column; align-items: stretch; }
-  .chapter-pills { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
-  .chapter-pill { flex-direction: column; gap: 2px; padding: 8px 6px; font-size: 12.5px; white-space: nowrap; }
+  .chapter-pills { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; }
+  .chapter-pill { flex-direction: column; gap: 2px; padding: 8px 4px; font-size: 12px; white-space: nowrap; }
   .chapter-summary-chip { justify-content: center; }
   .bid-board { grid-template-columns: 0.65fr 1.35fr; gap: 22px; }
   .bid-tile { font-size: 14px; padding: 8px 8px; }

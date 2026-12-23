@@ -1,0 +1,360 @@
+/* =========================================================
+   VocabQuest — Unit 03 (Time Express) Styles
+   Matches shared DK Atlas × Arcade Passport design tokens
+   ========================================================= */
+
+.hero-main.hero-u3 {
+  background: linear-gradient(135deg, #ffffff 0%, #f1ebff 55%, #fff2d9 100%);
+}
+
+.hero-passport.hero-timetable {
+  background:
+    radial-gradient(circle at 86% 18%, rgba(167, 139, 250, 0.25), transparent 46%),
+    linear-gradient(160deg, #312e81 0%, #1e1b4b 100%);
+}
+
+.hero-timetable .passport-emblem { color: #c4b5fd; }
+.hero-timetable .xp-bar > i { background: linear-gradient(90deg, #a78bfa, #ffd166); }
+
+.hero-u3-art-wrap {
+  position: absolute;
+  right: 12px;
+  top: 14px;
+  width: 185px;
+  pointer-events: none;
+  opacity: 0.94;
+}
+
+.u3-hero-art { width: 100%; height: auto; display: block; }
+
+.tv-svg {
+  display: block;
+  width: 74px;
+  height: auto;
+  margin: 0 auto;
+}
+
+.tv-lg .tv-svg { width: 104px; }
+.tv-sm .tv-svg { width: 54px; }
+
+/* ---------- Time Atlas Ladder & Freq Lab ---------- */
+.time-ladder {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin: 18px 0;
+}
+
+.ladder-stop {
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  background: #fffdf8;
+  padding: 10px 12px;
+  min-width: 112px;
+  cursor: pointer;
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.1s ease, background 0.12s ease;
+}
+
+.ladder-stop:hover { transform: translateY(-2px); background: var(--plum-soft); }
+.ladder-stop.is-active { background: #ffe08a; transform: scale(1.04); }
+.ladder-stop .tv-svg { width: 52px; }
+.ladder-stop strong { display: block; font-size: 13.5px; margin-top: 5px; }
+.ladder-stop small { font-size: 11px; color: var(--ink-soft); font-weight: 700; }
+
+.freq-meter-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.freq-meter-btn {
+  border: var(--border);
+  border-radius: 16px;
+  background: #fffdf8;
+  padding: 14px 8px;
+  cursor: pointer;
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+}
+
+.freq-meter-btn.is-active {
+  background: #e0f2fe;
+  transform: translateY(-3px);
+}
+
+.ukus-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.ukus-card {
+  background: var(--surface);
+  border: var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
+  padding: 16px;
+}
+
+.ukus-pair {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0;
+  flex-wrap: wrap;
+}
+
+/* ---------- Stage 01: Station Fill ---------- */
+.mask-word {
+  display: inline-flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 14px auto;
+}
+
+.mask-char {
+  width: 38px;
+  height: 46px;
+  border-radius: 10px;
+  border: 2px solid var(--ink);
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  font-weight: 900;
+  background: #fff;
+}
+
+.mask-char.is-blank {
+  background: #fff1dc;
+  border-style: dashed;
+  border-color: var(--amber-dark);
+  color: var(--amber-dark);
+  cursor: pointer;
+}
+
+.mask-char.is-filled {
+  background: #ffe08a;
+  border-style: solid;
+  border-color: var(--ink);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+/* ---------- Stage 03: Crossword 8x8 ---------- */
+.cw-layout {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 18px;
+  align-items: start;
+}
+
+.cw-board {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+  background: #23303b;
+  border: var(--border);
+  border-radius: 18px;
+  padding: 10px;
+  box-shadow: var(--shadow);
+}
+
+.cw-cell {
+  aspect-ratio: 1 / 1;
+  border-radius: 7px;
+  position: relative;
+}
+
+.cw-void {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.cw-active {
+  background: #fffdf8;
+  border: 2px solid var(--ink);
+  display: grid;
+  place-items: center;
+}
+
+.cw-active.is-selected-word {
+  background: #fff1dc;
+}
+
+.cw-active.is-solved {
+  background: #e3f7eb;
+  border-color: var(--green-dark);
+}
+
+.cw-num {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  font-size: 9.5px;
+  font-weight: 900;
+  color: var(--ink-soft);
+  pointer-events: none;
+  line-height: 1;
+}
+
+.cw-input {
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: transparent;
+  text-align: center;
+  font-size: clamp(16px, 2.2vw, 22px);
+  font-weight: 900;
+  text-transform: uppercase;
+  padding: 0;
+  outline: none;
+  color: var(--ink);
+  caret-color: var(--amber-dark);
+}
+
+.cw-clues {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.cw-clue-card {
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: #fffdf8;
+  padding: 9px;
+  cursor: pointer;
+  text-align: center;
+  transition: transform 0.1s ease, background 0.12s ease;
+}
+
+.cw-clue-card.is-active { background: #ffe08a; transform: translateY(-2px); }
+.cw-clue-card.is-solved { background: var(--green-soft); border-color: var(--green-dark); }
+.cw-clue-card .tv-svg { width: 52px; }
+.cw-clue-card strong { display: block; font-size: 12px; margin-top: 4px; }
+.cw-clue-card small { font-size: 11px; color: var(--ink-soft); font-weight: 700; }
+
+/* ---------- Stage 04: Visual Radio Cards ---------- */
+.radio-pic-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 10px !important;
+}
+
+.radio-pic-btn .tv-svg { width: 78px; }
+
+/* ---------- Stage 05: Word Chain Cutter ---------- */
+.chain-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 0;
+  background: var(--bg);
+  border: var(--border);
+  border-radius: 20px;
+  padding: 20px 14px;
+  margin: 14px 0 18px;
+  line-height: 1;
+}
+
+.chain-ch {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 36px;
+  font-size: clamp(16px, 2.3vw, 22px);
+  font-weight: 900;
+  text-transform: lowercase;
+  border-radius: 6px;
+  padding: 0 2px;
+}
+
+.chain-ch.is-found {
+  color: var(--ink);
+  border: 1.5px solid rgba(31, 42, 51, 0.25);
+}
+
+.chain-cut {
+  border: none;
+  background: transparent;
+  width: 16px;
+  height: 38px;
+  cursor: pointer;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  margin: 0 -2px;
+  z-index: 2;
+}
+
+.chain-cut::before {
+  content: "";
+  width: 2px;
+  height: 24px;
+  border-radius: 2px;
+  background: transparent;
+  transition: background 0.1s ease, transform 0.1s ease;
+}
+
+.chain-cut:hover::before {
+  background: var(--coral);
+  width: 3.5px;
+}
+
+.chain-cut.is-cut::before {
+  background: var(--coral);
+  width: 4px;
+  height: 34px;
+}
+
+.chain-cut.is-locked::before {
+  background: var(--green-dark);
+  width: 4px;
+  height: 34px;
+}
+
+.chain-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 10px;
+}
+
+.chain-chip {
+  padding: 5px 12px;
+  border-radius: 99px;
+  border: 2px solid var(--ink);
+  background: #fffdf8;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.chain-chip.is-found {
+  background: var(--green-soft);
+  border-color: var(--green-dark);
+  color: var(--green-dark);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 980px) {
+  .hero-u3-art-wrap { width: 140px; opacity: 0.35; }
+  .cw-layout { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 720px) {
+  .hero-u3-art-wrap { display: none; }
+  .freq-meter-row { grid-template-columns: repeat(3, 1fr); }
+  .ukus-grid { grid-template-columns: 1fr; }
+  .cw-clues { grid-template-columns: repeat(2, 1fr); }
+  .chain-ch { min-width: 18px; height: 32px; font-size: 15px; }
+  .chain-cut { width: 13px; height: 34px; }
+}

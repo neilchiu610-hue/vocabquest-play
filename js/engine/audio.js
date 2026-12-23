@@ -303,7 +303,9 @@
     prepare(unit) {
       primePlayers();
       preload('sfx');
-      preload('u' + unit + (VQ.state.get().accent === 'en-US' ? '-us' : '-uk'));
+      if (unit === 1 || unit === 2) {
+        preload('u' + unit + (VQ.state.get().accent === 'en-US' ? '-us' : '-uk'));
+      }
     },
 
     unlock() {
@@ -325,6 +327,10 @@
       const rate = (opts.rate || 0.94) / 0.94;
       finishSpeech = opts.onEnd;
       const events = {onStart: opts.onStart, onEnd: endSpeech};
+      if (opts.ttsOnly) {
+        readAloud(clean, lang, events);
+        return;
+      }
       speech.play(path, rate, () => readAloud(clean, lang, events), events);
     },
 

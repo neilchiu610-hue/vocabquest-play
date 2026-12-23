@@ -22,7 +22,7 @@
         units: [
           { num: '01', title: 'Countries and nationalities', zh: '国家与国籍', status: 'live', genre: '环球护照大冒险', icon: '🛂', pages: '10–13' },
           { num: '02', title: 'Numbers', zh: '数字', status: 'live', genre: '数字拍卖行', icon: '🔢', pages: '14–17' },
-          { num: '03', title: 'Time expressions', zh: '时间表达', status: 'soon', genre: '时钟特快列车', icon: '⏰', pages: '18–21' },
+          { num: '03', title: 'Time expressions', zh: '时间表达', status: 'live', genre: '时钟特快列车', icon: '⏰', pages: '18–21' },
           { num: '04', title: 'Daily routines', zh: '日常作息', status: 'soon', genre: '24小时生活连击', icon: '☀️', pages: '22–25' },
           { num: '05', title: 'Describing things: facts', zh: '描述事物：事实', status: 'soon', genre: '侦探物品鉴宝', icon: '🔍', pages: '26–29' },
           { num: '06', title: 'Describing things: opinions', zh: '描述事物：观点', status: 'soon', genre: '毒舌评论家', icon: '💬', pages: '30–33' },

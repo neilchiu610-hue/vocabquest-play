@@ -644,7 +644,7 @@ button, input {
 /* ---------- Series Roadmap ---------- */
 .series-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 11px;
 }
 
@@ -1807,7 +1807,7 @@ button, input {
 @media (max-width: 980px) {
   .hero { grid-template-columns: 1fr; }
   .stage-grid { grid-template-columns: repeat(2, 1fr); }
-  .series-grid { grid-template-columns: repeat(2, 1fr); }
+  .series-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .atlas-layout { grid-template-columns: 1fr; }
   .inspector-card { position: static; }
   .grid-layout { grid-template-columns: 1fr; }
@@ -1817,6 +1817,7 @@ button, input {
 
 @media (max-width: 600px) {
   .stage-grid { grid-template-columns: 1fr; }
+  .series-grid { grid-template-columns: minmax(0, 1fr); }
   .option-grid-3 { grid-template-columns: 1fr; }
   .suffix-grid { grid-template-columns: 1fr; }
   .pair-board { grid-template-columns: 1fr; }

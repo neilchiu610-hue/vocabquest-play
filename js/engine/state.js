@@ -15,6 +15,8 @@
       numberStars: {},
       numberMastered: {}, // value -> true (Unit 02 vault)
       numberVisited: {}, // value -> true (Unit 02 atlas)
+      timeMastered: {}, // id -> true (Unit 03 ticket wall)
+      timeVisited: {}, // id -> true (Unit 03 atlas)
       stamps: {}, // countryId -> true
       nationalities: {}, // countryId -> true
       atlasVisited: {}, // countryId -> true
@@ -31,6 +33,13 @@
         auctionEar: { stars: 0, bestScore: 0, plays: 0, cleared: false },
         priceBuilder: { stars: 0, bestScore: 0, plays: 0, cleared: false },
         fractionStudio: { stars: 0, bestScore: 0, plays: 0, cleared: false }
+      },
+      unit03Stages: {
+        stationFill: { stars: 0, bestScore: 0, plays: 0, cleared: false },
+        oddTicket: { stars: 0, bestScore: 0, plays: 0, cleared: false },
+        timeCrossword: { stars: 0, bestScore: 0, plays: 0, cleared: false },
+        stationRadio: { stars: 0, bestScore: 0, plays: 0, cleared: false },
+        wordChain: { stars: 0, bestScore: 0, plays: 0, cleared: false }
       },
       reviewDeck: {}, // key -> { key, kind, prompt, answer, zh, countryId, misses, streak }
       badges: {}, // badgeId -> timestamp
@@ -72,6 +81,8 @@
         ...parsed,
         numberMastered: { ...base.numberMastered, ...(parsed.numberMastered || {}) },
         numberVisited: { ...base.numberVisited, ...(parsed.numberVisited || {}) },
+        timeMastered: { ...base.timeMastered, ...(parsed.timeMastered || {}) },
+        timeVisited: { ...base.timeVisited, ...(parsed.timeVisited || {}) },
         stamps: { ...base.stamps, ...(parsed.stamps || {}) },
         nationalities: { ...base.nationalities, ...(parsed.nationalities || {}) },
         atlasVisited: { ...base.atlasVisited, ...(parsed.atlasVisited || {}) },
@@ -83,6 +94,13 @@
           boardingGate: { ...base.stages.boardingGate, ...(parsed.stages?.boardingGate || {}) }
         },
         unit02Stages: mergedU2,
+        unit03Stages: {
+          stationFill: { ...base.unit03Stages.stationFill, ...(parsed.unit03Stages?.stationFill || {}) },
+          oddTicket: { ...base.unit03Stages.oddTicket, ...(parsed.unit03Stages?.oddTicket || {}) },
+          timeCrossword: { ...base.unit03Stages.timeCrossword, ...(parsed.unit03Stages?.timeCrossword || {}) },
+          stationRadio: { ...base.unit03Stages.stationRadio, ...(parsed.unit03Stages?.stationRadio || {}) },
+          wordChain: { ...base.unit03Stages.wordChain, ...(parsed.unit03Stages?.wordChain || {}) }
+        },
         reviewDeck: { ...(parsed.reviewDeck || {}) },
         badges: { ...(parsed.badges || {}) }
       };
@@ -150,10 +168,15 @@
       const numVisitedCount = Object.keys(state.numberVisited).length;
       const u2TotalStars = Object.values(state.unit02Stages).reduce((s, x) => s + (x.stars || 0), 0);
       const u2ClearedStages = Object.values(state.unit02Stages).filter((x) => x.cleared).length;
+      const timeMasteredCount = Object.keys(state.timeMastered).length;
+      const timeVisitedCount = Object.keys(state.timeVisited).length;
+      const u3TotalStars = Object.values(state.unit03Stages).reduce((s, x) => s + (x.stars || 0), 0);
+      const u3ClearedStages = Object.values(state.unit03Stages).filter((x) => x.cleared).length;
       const reviewCount = Object.keys(state.reviewDeck).length;
       return {
         stampCount, natCount, atlasCount, totalStars, clearedStages,
         numMasteredCount, numVisitedCount, u2TotalStars, u2ClearedStages,
+        timeMasteredCount, timeVisitedCount, u3TotalStars, u3ClearedStages,
         reviewCount
       };
     },
@@ -259,6 +282,45 @@
       this.checkBadges();
     },
 
+    masterTime(id) {
+      const k = String(id || '');
+      if (!k) return false;
+      const isNew = !state.timeMastered[k];
+      state.timeMastered[k] = true;
+      if (isNew) {
+        state.xp += 6;
+        save();
+        this.checkBadges();
+      }
+      return isNew;
+    },
+
+    markTimeVisited(id) {
+      const k = String(id || '');
+      if (!k) return;
+      const isNew = !state.timeVisited[k];
+      state.timeVisited[k] = true;
+      if (isNew) {
+        state.xp += 2;
+        save();
+      }
+    },
+
+    recordTimeStage(stageKey, stars, score) {
+      const st = state.unit03Stages[stageKey];
+      if (!st) return;
+      st.plays += 1;
+      if (score && score > st.bestScore) st.bestScore = score;
+      const prevBest = st.stars || 0;
+      if (stars > prevBest) {
+        st.stars = stars;
+        state.xp += 12 * (stars - prevBest);
+      }
+      if (stars >= 1) st.cleared = true;
+      save();
+      this.checkBadges();
+    },
+
     recordStage(stageId, score, stars) {
       const st = state.stages[stageId];
       if (!st) return;
@@ -301,7 +363,8 @@
     checkBadges() {
       const defs = [
         ...((VQ.data && VQ.data.unit01 && VQ.data.unit01.badges) || []),
-        ...((VQ.data && VQ.data.unit02 && VQ.data.unit02.badges) || [])
+        ...((VQ.data && VQ.data.unit02 && VQ.data.unit02.badges) || []),
+        ...((VQ.data && VQ.data.unit03 && VQ.data.unit03.badges) || [])
       ];
       const counts = this.getCounts();
       const newlyUnlocked = [];
